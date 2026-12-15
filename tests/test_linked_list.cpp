@@ -1,6 +1,7 @@
 #include "../src/umkm.h"
 
 #include <cmath>
+#include <cstdio>
 #include <fstream>
 #include <iostream>
 #include <limits>
@@ -202,6 +203,34 @@ static void testNanInfOverflow() {
     std::cout << "[CASE] nan/inf/overflow rejected done\n";
 }
 
+static void testBadIdRejected() {
+    Node* head = nullptr; Node* tail = nullptr; std::string err;
+    Candidate c = makeValid("U,1", "Aman", 10, 1, 2, 1000, 500);
+    bool ins = insertNode(head, tail, c, err);
+    CHECK(ins == false);
+    CHECK(head == nullptr);
+    CHECK(err.find("ID") != std::string::npos || err.find("id") != std::string::npos);
+
+    err.clear();
+    Candidate c2 = makeValid("U\"1", "Aman", 10, 1, 2, 1000, 500);
+    bool ins2 = insertNode(head, tail, c2, err);
+    CHECK(ins2 == false);
+    CHECK(head == nullptr);
+
+    err.clear();
+    Candidate c3 = makeValid("U 1", "Aman", 10, 1, 2, 1000, 500);
+    bool ins3 = insertNode(head, tail, c3, err);
+    CHECK(ins3 == false);
+    CHECK(head == nullptr);
+
+    LoadResult bad = loadCsvTransactional("data/test_fixtures/malformed_bad_id.csv");
+    CHECK(bad.ok == false);
+    CHECK(bad.head == nullptr);
+    CHECK(bad.count == 0);
+    CHECK(bad.errorLine == 2);
+    std::cout << "[CASE] bad ID rejected done\n";
+}
+
 static void testCommaNameManualRejected() {
     Candidate c;
     c.id = "C001";
@@ -292,6 +321,7 @@ int main() {
     testDuplicateIdFixture();
     testMissingFile();
     testNanInfOverflow();
+    testBadIdRejected();
     testCommaNameManualRejected();
     testSaveLoadRoundTrip();
     if (g_fail == 0) {

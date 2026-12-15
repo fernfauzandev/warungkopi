@@ -52,6 +52,16 @@ static bool hasUnsafeNameChars(const std::string& name) {
     return false;
 }
 
+static bool isValidIdChars(const std::string& id) {
+    if (id.empty()) return false;
+    for (char ch : id) {
+        const bool ok = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+                        (ch >= '0' && ch <= '9') || ch == '-' || ch == '_';
+        if (!ok) return false;
+    }
+    return true;
+}
+
 Candidate validateAndDerive(Candidate c) {
     c.status = "VALID";
     c.catatanStatus.clear();
@@ -60,6 +70,11 @@ Candidate validateAndDerive(Candidate c) {
     if (trim(c.id).empty() || trim(c.namaUsaha).empty()) {
         c.status = "DATA_INCOMPLETE";
         c.catatanStatus = "field wajib kosong";
+        return c;
+    }
+    if (!isValidIdChars(trim(c.id))) {
+        c.status = "INVALID";
+        c.catatanStatus = "id mengandung karakter terlarang";
         return c;
     }
     if (hasUnsafeNameChars(c.namaUsaha)) {
@@ -129,6 +144,10 @@ bool insertNode(Node*& head, Node*& tail, const Candidate& c, std::string& error
     Candidate v = validateAndDerive(c);
     if (trim(v.id).empty()) {
         error = "ID kosong";
+        return false;
+    }
+    if (!isValidIdChars(trim(v.id))) {
+        error = "ID mengandung karakter terlarang (hanya huruf/angka/-/_)";
         return false;
     }
     if (hasUnsafeNameChars(v.namaUsaha)) {
@@ -328,7 +347,7 @@ LoadResult loadCsvTransactional(const std::string& path) {
         c.status = trim(cols[10]);
         c.catatanStatus = trim(cols[11]);
         // cols[12]=data_origin, cols[13]=seed (tidak disimpan di struct)
-        if (formatBad || c.id.empty()) {
+        if (formatBad || c.id.empty() || !isValidIdChars(c.id)) {
             res.errorMessage = "Format rusak (kolom angka/ID tidak valid) pada baris " + std::to_string(lineNo);
             res.errorLine = lineNo;
             clearList(res.head, res.tail);

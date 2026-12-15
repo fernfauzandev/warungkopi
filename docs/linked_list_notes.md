@@ -19,7 +19,7 @@ head -> [0x100 | data: UMKM001 | next: 0x160] -> [0x160 | data: UMKM002 | next: 
 ## CRUD & kompleksitas
 | Operasi | Kompleksitas waktu | Catatan |
 |---|---:|---|
-| `insertNode` | O(n) | cek duplikat ID (traversal) + append |
+| `insertNode` | O(n) | validasi + cek duplikat ID (traversal) + append |
 | `appendNode` | O(1) | dengan pointer `tail` |
 | Traverse/display | O(n) | kunjungi tiap node |
 | Find by ID | O(n) | linear traversal |
@@ -29,8 +29,9 @@ head -> [0x100 | data: UMKM001 | next: 0x160] -> [0x160 | data: UMKM002 | next: 
 | Clear/destructor | O(n) | delete semua node |
 
 ## Aturan validasi/muat CSV
+- ID hanya boleh huruf, angka, `-`, `_` (tanpa spasi/koma/kutip). `insertNode` menolak ID terlarang (return false + pesan, tidak disimpan). `validateAndDerive` memberi status `INVALID` untuk ID terlarang. Muat CSV memperlakukan ID kosong/terlarang sebagai format rusak (muat gagal + nomor baris).
 - Muat CSV **transaksional** (temp list). Format rusak => muat gagal + nomor baris, tanpa record parsial, data aktif tidak berubah.
-- Format rusak mencakup: jumlah kolom salah, kolom angka/ID tidak valid, nilai non-finite (`nan`,`inf`), overflow numerik (`ERANGE`/di luar range int), ID kosong, ID duplikat dalam file.
+- Format rusak mencakup: jumlah kolom salah, kolom angka/ID tidak valid, nilai non-finite (`nan`,`inf`), overflow numerik (`ERANGE`/di luar range int), ID kosong/terlarang, ID duplikat dalam file.
 - Field numerik kosong / field wajib kosong => `DATA_INCOMPLETE` (record tetap dimuat).
 - `totalBiaya==0` / `pendapatan==0` / nilai negatif tidak sah / hasil turunan non-finite => `INVALID`.
 - `namaUsaha` mengandung koma/kutip/newline => ditolak oleh `insertNode`/`updateNodeById` (return false + pesan; record tidak disimpan). Validator juga menandai INVALID sebagai guard.
@@ -42,6 +43,7 @@ Fixture terpisah di `data/test_fixtures/` (tidak dicampur 30 record utama):
 - `malformed_bad_number.csv`: teks di kolom angka -> gagal muat + nomor baris.
 - `malformed_columns.csv`: jumlah kolom salah -> gagal muat + nomor baris.
 - `malformed_nan.csv`, `malformed_inf.csv`, `malformed_overflow.csv`: non-finite/overflow -> gagal muat + nomor baris.
+- `malformed_bad_id.csv`: ID karakter terlarang -> gagal muat + nomor baris.
 - `duplicate_id.csv`: ID duplikat -> gagal muat.
 
-Kasus uji: list kosong, insert/find/update/duplicate, delete awal/tengah/akhir, load 30 record valid, malformed tanpa record parsial, missing file, nan/inf/overflow, nama berkoma/kutip ditolak (insert/update), save+load roundtrip termasuk record INVALID/DATA_INCOMPLETE bernama aman. Build test dengan `-fsanitize=address,undefined`.
+Kasus uji: list kosong, insert/find/update/duplicate, delete awal/tengah/akhir, load 30 record valid, malformed tanpa record parsial, missing file, nan/inf/overflow, ID terlarang (`U,1`, `U"1`, `U 1`) ditolak, nama berkoma/kutip ditolak (insert/update), save+load roundtrip termasuk record INVALID/DATA_INCOMPLETE bernama aman. Build test dengan `-fsanitize=address,undefined`.
