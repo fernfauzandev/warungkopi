@@ -1,7 +1,7 @@
 # PROGRESS.md — K13 Pengelolaan Kinerja UMKM
 
 ## Status umum
-- Tahap aktif: 02 (Desain IPO & Flowchart) — selesai, menunggu instruksi tahap 03
+- Tahap aktif: 03 (Generator data sintetis) — selesai, menunggu instruksi tahap 04
 - Model/Provider: Big Pickle via OpenCode (satu-satunya yang dipakai)
 - Biaya: $0 (gratis). Tidak ada billing/upgrade.
 - Last update: 2026-12-15
@@ -12,7 +12,7 @@
 |---|---|---|---|
 | 01 | Analisis kebutuhan & spesifikasi | DONE | `PROJECT_SPEC.md`, `AGENTS.md`, `PROGRESS.md` dibuat. Sumber: `01_analisis_spesifikasi.md` (spec K13) dibaca. Dokumen pembagian kelompok & workbook data dictionary: TIDAK DITEMUKAN di workspace (lihat Catatan). |
 | 02 | Desain IPO & flowchart | DONE | `docs/design.md` dibuat (IPO umum+per modul M1/M2, struktur `Candidate`/`Node` singly linked list, pointer, menu, validasi/error handling, tie-break ranking, pseudocode, 6 flowchart Mermaid, analisis kompleksitas). Tidak ada source code aplikasi. |
-| 03 | Generator 30 data sintetis (C++17) | TODO | Belum dikerjakan. |
+| 03 | Generator 30 data sintetis (C++17) | DONE | `tools/generate_data.cpp`, `data/dataset_synthetic.csv` (31 baris = 1 header + 30 data), `docs/data_dictionary.md`, `.gitignore` dibuat. Compile/run PASS (lihat log). |
 | 04 | Pointer + Linked List manual + CRUD | TODO | Belum dikerjakan. |
 | 05 | Sort + Search manual + Call Stack | TODO | Belum dikerjakan. |
 | 06 | Implementasi M1 (Penjualan) | TODO | Belum dikerjakan. |
@@ -44,6 +44,19 @@
 - Revisi desain (lanjutan): (1) flowchart 8.2 cabang "Format numerik valid? Tidak" diubah jadi "Muat CSV: gagal + nomor baris; Input manual: tolak/minta ulang" (bukan set INVALID); (2) pseudocode 7.1 dipisah: `main()` memanggil `runMenu(head,stack)` (selaras rantai Call Stack bagian 9); (3) aturan ditambah: stack riwayat dikosongkan (`initStack`) setiap kali list aktif berhasil diganti oleh Muat/Muat ulang sumber (diperbarui bagian 5, 7.2, 8.6).
 - Tidak ada source code aplikasi dibuat/diubah. Tidak ada bobot/formula diubah.
 - Build/test: `NOT RUN` (tahap 02 desain/dokumen; tidak ada kode yang dikompilasi).
+
+## Log tahap 03
+- Dibaca: `00_README.md`, `PROJECT_SPEC.md`, `docs/design.md`, `AGENTS.md`, `PROGRESS.md`, `03_generator_30_data_cpp17.md`.
+- Dibuat: `tools/generate_data.cpp` (C++17, `<random>`, seed 42, 30 record, field sesuai Candidate termasuk `pendapatan`/`totalBiaya`; turunan M2 dihitung; ada kasus batas/rugi/pertumbuhan negatif/tie UMKM003-UMKM004; semua VALID). `data/dataset_synthetic.csv` (header+30 baris, `data_origin=SYNTHETIC`, `seed=42`). `docs/data_dictionary.md`. `.gitignore` (binary `generate_data`/`app`, `data/umkm_saved.csv`, dll; binary tidak disertakan repo).
+- Perintah & hasil aktual:
+  - `g++ -std=c++17 -Wall -Wextra -pedantic tools/generate_data.cpp -o generate_data` -> EXIT:0 (PASS)
+  - `./generate_data` -> `OK: wrote 30 rows to data/dataset_synthetic.csv (seed=42)` EXIT:0 (PASS)
+  - `wc -l data/dataset_synthetic.csv` -> `31 data/dataset_synthetic.csv` (PASS, 30 data + header)
+  - Validasi status: `status_VALID=30`, `bad_numeric=0`, `rows=30` (PASS)
+  - Tie check: UMKM003 & UMKM004 identik (PASS)
+  - `rm -f generate_data` (binary dibersihkan). `git check-ignore -v generate_data data/umkm_saved.csv` -> keduanya diabaikan (PASS).
+- Revisi pasca-review: `docs/data_dictionary.md` saja — (1) rentang aktual dataset dipisah dari batas aturan/desain (pertumbuhan -22.04..35.00; frekuensi 5..121; min/max aktual semua kolom); (2) ditambah bagian Distribusi (distribusi generator per variabel: penjualan 20–500, harga 25.000–120.000, costRatio 0,45–1,25 +0,05 bila pertumbuhan negatif, noise pertumbuhan ±8, noise frekuensi ±3; ringkasan min/max aktual); (3) dinyatakan UMKM001–UMKM005 manual kasus uji, UMKM006–UMKM030 dibangkitkan seed 42; kualifikasi reproduksibilitas (identik pada g++/libstdc++ yang sama; `<random>` bisa beda antar compiler). Tidak ada kode/CSV/file lain diubah.
+- Build/test ringkas: compile PASS, run PASS, row-count PASS. Tidak ada binary di repo.
 
 ## Kendala terbuka
 - Dokumen sumber pembagian kelompok & workbook data dictionary tidak tersedia di workspace; perlu disuplai pengguna untuk verifikasi silang formal.

@@ -1,0 +1,16 @@
+# build outputs
+generate_data
+generate_data.exe
+app
+app.exe
+*.o
+*.obj
+*.out
+
+# local save file (runtime output)
+/data/umkm_saved.csv
+
+# editor/os noise
+.vscode/
+.DS_Store
+Thumbs.db
