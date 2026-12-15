@@ -18,3 +18,5 @@ Thumbs.db
 # test binaries
 test_linked_list
 test_linked_list.exe
+test_sort_search
+test_sort_search.exe

@@ -30,3 +30,14 @@ g++ -std=c++17 -Wall -Wextra -pedantic -fsanitize=address,undefined -g \
 Catatan:
 - Jangan pakai `-DNDEBUG` saat build test (tes memakai makro `CHECK` sendiri, bukan `assert`).
 - Binary hasil kompilasi tidak disertakan di repo (lihat `.gitignore`).
+
+## Build & run (tahap 05 — uji sort/search/call stack)
+
+Dari root repo:
+
+```bash
+g++ -std=c++17 -Wall -Wextra -pedantic -fsanitize=address,undefined -g tests/test_sort_search.cpp src/umkm.cpp src/sort_search.cpp src/ranking.cpp -o test_sort_search
+./test_sort_search
+```
+
+Catatan: `computeAllScores()` masih STUB (M1/M2/S di tahap 06–08); tes memakai skor manual. Tanpa `std::sort`/`std::find`.

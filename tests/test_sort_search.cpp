@@ -1,0 +1,176 @@
+#include "../src/umkm.h"
+#include "../src/sort_search.h"
+#include "../src/ranking.h"
+
+#include <iostream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+static int g_fail = 0;
+
+#define CHECK(expr) do { \
+    bool _ok = static_cast<bool>(expr); \
+    if (!_ok) { \
+        std::cerr << "[FAIL] " << __FILE__ << ":" << __LINE__ << " " << #expr << "\n"; \
+        ++g_fail; \
+    } \
+} while(0)
+
+static Candidate makeCandidate(const std::string& id, const std::string& nama, const std::string& status,
+                               double s, double m1, double m2) {
+    Candidate c;
+    c.id = id;
+    c.namaUsaha = nama;
+    c.status = status;
+    c.skorAkhir = s;
+    c.skorM1 = m1;
+    c.skorM2 = m2;
+    // field lain tidak relevan untuk tes tahap 05 (skor diisi manual)
+    return c;
+}
+
+static void testSelectionSortEmpty() {
+    std::vector<Candidate> arr;
+    selectionSortRanking(arr);
+    CHECK(arr.empty());
+    std::cout << "[CASE] sort empty done\n";
+}
+
+static void testSelectionSortOne() {
+    std::vector<Candidate> arr;
+    arr.push_back(makeCandidate("UMKM001", "Satu", "VALID", 70.0, 60.0, 80.0));
+    selectionSortRanking(arr);
+    CHECK(arr.size() == 1);
+    CHECK(arr[0].id == "UMKM001");
+    std::cout << "[CASE] sort one element done\n";
+}
+
+static void testSelectionSortReverse() {
+    std::vector<Candidate> arr;
+    arr.push_back(makeCandidate("A", "A", "VALID", 10.0, 10.0, 10.0));
+    arr.push_back(makeCandidate("B", "B", "VALID", 20.0, 20.0, 20.0));
+    arr.push_back(makeCandidate("C", "C", "VALID", 30.0, 30.0, 30.0));
+    arr.push_back(makeCandidate("D", "D", "VALID", 40.0, 40.0, 40.0));
+    selectionSortRanking(arr);
+    CHECK(arr[0].id == "D");
+    CHECK(arr[1].id == "C");
+    CHECK(arr[2].id == "B");
+    CHECK(arr[3].id == "A");
+    std::cout << "[CASE] sort reverse order done\n";
+}
+
+static void testSelectionSortTieBreak() {
+    std::vector<Candidate> arr;
+    // same skorAkhir, different M1 -> M1 desc
+    arr.push_back(makeCandidate("UMKM010", "X", "VALID", 80.0, 70.0, 90.0));
+    arr.push_back(makeCandidate("UMKM002", "Y", "VALID", 80.0, 90.0, 70.0));
+    // same skorAkhir and M1 -> ID asc
+    arr.push_back(makeCandidate("UMKM005", "Z", "VALID", 80.0, 90.0, 70.0));
+    arr.push_back(makeCandidate("UMKM001", "W", "VALID", 80.0, 90.0, 70.0));
+    // higher score on top
+    arr.push_back(makeCandidate("UMKM099", "Top", "VALID", 95.0, 10.0, 10.0));
+    // epsilon tie (within 1e-9) should be treated as equal
+    arr.push_back(makeCandidate("UMKM003", "Eps", "VALID", 80.0 + 5e-10, 90.0, 70.0));
+
+    selectionSortRanking(arr);
+    CHECK(arr.size() == 6);
+    CHECK(arr[0].id == "UMKM099"); // highest S
+    // next group has S ~ 80.0 (including epsilon) and M1 90.0 for most; UMKM010 has M1 70 so after
+    // among S==80,M1==90: UMKM001, UMKM002, UMKM003(eps), UMKM005 by ID asc
+    CHECK(arr[1].id == "UMKM001");
+    CHECK(arr[2].id == "UMKM002");
+    CHECK(arr[3].id == "UMKM003");
+    CHECK(arr[4].id == "UMKM005");
+    // UMKM010 has same S but lower M1
+    CHECK(arr[5].id == "UMKM010");
+    std::cout << "[CASE] sort tie-break (M1 desc, ID asc, EPS) done\n";
+}
+
+static void testLinearSearch() {
+    Node* head = nullptr;
+    Node* tail = nullptr;
+    // empty
+    Node* nf = linearSearchById(head, "X");
+    CHECK(nf == nullptr);
+    Node* nf2 = linearSearchByNama(head, "X");
+    CHECK(nf2 == nullptr);
+
+    Candidate a = makeCandidate("UMKM001", "Bakso", "VALID", 10, 10, 10);
+    Candidate b = makeCandidate("UMKM002", "Soto", "VALID", 20, 20, 20);
+    Candidate c = makeCandidate("UMKM003", "Mie", "VALID", 30, 30, 30);
+    head = createNode(a); tail = head;
+    Node* n2 = createNode(b); tail->next = n2; tail = n2;
+    Node* n3 = createNode(c); tail->next = n3; tail = n3;
+
+    Node* f1 = linearSearchById(head, "UMKM002");
+    CHECK(f1 != nullptr);
+    if (f1 != nullptr) CHECK(f1->data.namaUsaha == "Soto");
+    Node* fmiss = linearSearchById(head, "UMKM999");
+    CHECK(fmiss == nullptr);
+
+    Node* fn = linearSearchByNama(head, "Mie");
+    CHECK(fn != nullptr);
+    if (fn != nullptr) CHECK(fn->data.id == "UMKM003");
+    Node* fnMiss = linearSearchByNama(head, "Nasi");
+    CHECK(fnMiss == nullptr);
+
+    // clear manual
+    while (head != nullptr) { Node* nx = head->next; delete head; head = nx; }
+    tail = nullptr;
+    std::cout << "[CASE] linear search (found/not found/empty) done\n";
+}
+
+static void testBuildRankingFiltersValidAndSorts() {
+    Node* head = nullptr; Node* tail = nullptr;
+    Candidate a = makeCandidate("UMKM001", "A", "VALID", 50, 50, 50);
+    Candidate b = makeCandidate("UMKM002", "B", "INVALID", 99, 99, 99);
+    Candidate c = makeCandidate("UMKM003", "C", "DATA_INCOMPLETE", 88, 88, 88);
+    Candidate d = makeCandidate("UMKM004", "D", "VALID", 70, 60, 80);
+    Candidate e = makeCandidate("UMKM005", "E", "VALID", 70, 65, 75); // tie S, M1 higher than D
+    appendNode(head, tail, createNode(a));
+    appendNode(head, tail, createNode(b));
+    appendNode(head, tail, createNode(c));
+    appendNode(head, tail, createNode(d));
+    appendNode(head, tail, createNode(e));
+
+    std::string note;
+    std::vector<Candidate> ranked = buildRanking(head, note);
+    CHECK(ranked.size() == 3);
+    CHECK(ranked[0].id == "UMKM005"); // S 70 M1 65
+    CHECK(ranked[1].id == "UMKM004"); // S 70 M1 60
+    CHECK(ranked[2].id == "UMKM001"); // S 50
+    CHECK(note.find("STUB") != std::string::npos);
+    clearList(head, tail);
+    std::cout << "[CASE] buildRanking filter+sort+stub note done\n";
+}
+
+static void testCallStackChain() {
+    // Real chain: main() -> runMenu() -> showRanking() -> buildRanking() -> computeAllScores()
+    // We invoke runMenu() here; main() calls this test/main flow.
+    Node* head = nullptr; Node* tail = nullptr;
+    appendNode(head, tail, createNode(makeCandidate("UMKM001", "Alpha", "VALID", 60, 60, 60)));
+    appendNode(head, tail, createNode(makeCandidate("UMKM002", "Beta", "VALID", 80, 70, 90)));
+    std::cout << "[CASE] call stack demo output begin\n";
+    runMenu(head); // prints ranking
+    std::cout << "[CASE] call stack demo output end\n";
+    clearList(head, tail);
+    std::cout << "[CASE] call stack chain invoked done\n";
+}
+
+int main() {
+    // main() is the top of the required real call stack chain when calling runMenu().
+    testSelectionSortEmpty();
+    testSelectionSortOne();
+    testSelectionSortReverse();
+    testSelectionSortTieBreak();
+    testLinearSearch();
+    testBuildRankingFiltersValidAndSorts();
+    testCallStackChain();
+    if (g_fail == 0) {
+        std::cout << "ALL TESTS PASSED\n";
+        return 0;
+    }
+    std::cerr << "TESTS FAILED: " << g_fail << "\n";
+    return 1;
+}
