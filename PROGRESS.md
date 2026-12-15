@@ -76,3 +76,4 @@
 
 ## Kendala terbuka
 - Dokumen sumber pembagian kelompok & workbook data dictionary tidak tersedia di workspace; perlu disuplai pengguna untuk verifikasi silang formal.
+- 2026-12-15: FULL STOP, Big Pickle free usage exceeded di akun A dan B. Menunggu limit pulih / arahan dosen.
