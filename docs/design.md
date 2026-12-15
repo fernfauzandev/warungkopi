@@ -44,6 +44,8 @@
 - `S = 0.50*M1 + 0.50*M2` (hanya record VALID).
 - Record `DATA_INCOMPLETE`/`INVALID` tidak dihitung, tidak masuk normalisasi min-max, tidak masuk ranking; tetap ditampilkan dengan label/status.
 
+Catatan muat CSV (transaksional): ID kosong atau ID duplikat dalam file dianggap format/data rusak -> muat gagal dengan nomor baris, tanpa record parsial, data aktif tidak berubah.
+
 ## 3. Struktur data
 
 ### 3.1 `struct Candidate`
@@ -139,10 +141,11 @@ Catatan: urutan/label menu dapat disesuaikan saat implementasi, tetapi fungsi in
 | Kasus | Penanganan |
 |---|---|
 | File CSV tidak ditemukan | Coba fallback sesuai aturan. Jika keduanya tidak ada: tampilkan pesan error, jangan crash; tawarkan kembali ke menu. |
-| Baris CSV format rusak (jumlah kolom salah / teks pada kolom angka) | Muat **gagal** dengan laporan nomor baris; tidak ada record parsial; data aktif tidak berubah (muat transaksional ke struktur sementara, baru ganti jika semua baris valid format). |
+| Baris CSV format rusak (jumlah kolom salah / teks pada kolom angka / nilai non-finite `nan`/`inf` / overflow numerik / ID kosong / ID duplikat dalam file) | Muat **gagal** dengan laporan nomor baris; tidak ada record parsial; data aktif tidak berubah (muat transaksional ke struktur sementara, baru ganti jika semua baris valid format). |
 | Record berformat benar tapi bernilai tidak sah | Record tetap dimuat ke list dengan status `INVALID` atau `DATA_INCOMPLETE` (sesuai kasus) + catatan; bukan kegagalan muat. |
 | Field wajib kosong | Set `DATA_INCOMPLETE`, catatan field mana kosong. |
-| Nilai non-numerik pada field numerik | **Muat CSV:** format rusak -> muat gagal dengan laporan nomor baris, tanpa record parsial, data aktif tidak berubah. **Input manual:** tolak/minta ulang (tidak disimpan sebagai record). |
+| Nilai non-numerik / non-finite (`nan`,`inf`) / overflow pada field numerik | **Muat CSV:** format rusak -> muat gagal dengan laporan nomor baris, tanpa record parsial, data aktif tidak berubah. **Input manual:** tolak/minta ulang (tidak disimpan sebagai record); guard `isfinite` di validasi menandai INVALID jika lolos input. |
+| `namaUsaha` mengandung koma/kutip/newline | **INVALID** dengan catatan (pengganti sementara sebelum escaping CSV di tahap 09) agar Simpan lalu Muat tidak merusak struktur kolom. |
 | `totalBiaya == 0` | `INVALID`, catatan "totalBiaya nol: efisiensiBiaya tidak terdefinisi". |
 | `pendapatan == 0` | `INVALID`, catatan "pendapatan nol: marginKeuntungan tidak terdefinisi". |
 | `pendapatan < 0` atau `totalBiaya < 0` | `INVALID`, catatan "pendapatan/totalBiaya negatif tidak valid". |

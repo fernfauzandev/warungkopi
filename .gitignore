@@ -14,3 +14,7 @@ app.exe
 .vscode/
 .DS_Store
 Thumbs.db
+
+# test binaries
+test_linked_list
+test_linked_list.exe

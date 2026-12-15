@@ -1,7 +1,7 @@
 # PROGRESS.md — K13 Pengelolaan Kinerja UMKM
 
 ## Status umum
-- Tahap aktif: 03 (Generator data sintetis) — selesai, menunggu instruksi tahap 04
+- Tahap aktif: 04 (Pointer & Linked List + CRUD) — selesai, menunggu instruksi tahap 05
 - Model/Provider: Big Pickle via OpenCode (satu-satunya yang dipakai)
 - Biaya: $0 (gratis). Tidak ada billing/upgrade.
 - Last update: 2026-12-15
@@ -13,7 +13,7 @@
 | 01 | Analisis kebutuhan & spesifikasi | DONE | `PROJECT_SPEC.md`, `AGENTS.md`, `PROGRESS.md` dibuat. Sumber: `01_analisis_spesifikasi.md` (spec K13) dibaca. Dokumen pembagian kelompok & workbook data dictionary: TIDAK DITEMUKAN di workspace (lihat Catatan). |
 | 02 | Desain IPO & flowchart | DONE | `docs/design.md` dibuat (IPO umum+per modul M1/M2, struktur `Candidate`/`Node` singly linked list, pointer, menu, validasi/error handling, tie-break ranking, pseudocode, 6 flowchart Mermaid, analisis kompleksitas). Tidak ada source code aplikasi. |
 | 03 | Generator 30 data sintetis (C++17) | DONE | `tools/generate_data.cpp`, `data/dataset_synthetic.csv` (31 baris = 1 header + 30 data), `docs/data_dictionary.md`, `.gitignore` dibuat. Compile/run PASS (lihat log). |
-| 04 | Pointer + Linked List manual + CRUD | TODO | Belum dikerjakan. |
+| 04 | Pointer + Linked List manual + CRUD | DONE | `src/umkm.h`, `src/umkm.cpp`, `tests/test_linked_list.cpp`, `data/test_fixtures/*`, `docs/linked_list_notes.md`, `README.md` (build cmd) dibuat. Compile+run test PASS (ASan+UBSan). |
 | 05 | Sort + Search manual + Call Stack | TODO | Belum dikerjakan. |
 | 06 | Implementasi M1 (Penjualan) | TODO | Belum dikerjakan. |
 | 07 | Implementasi M2 (Keuangan) | TODO | Belum dikerjakan. |
@@ -57,6 +57,21 @@
   - `rm -f generate_data` (binary dibersihkan). `git check-ignore -v generate_data data/umkm_saved.csv` -> keduanya diabaikan (PASS).
 - Revisi pasca-review: `docs/data_dictionary.md` saja — (1) rentang aktual dataset dipisah dari batas aturan/desain (pertumbuhan -22.04..35.00; frekuensi 5..121; min/max aktual semua kolom); (2) ditambah bagian Distribusi (distribusi generator per variabel: penjualan 20–500, harga 25.000–120.000, costRatio 0,45–1,25 +0,05 bila pertumbuhan negatif, noise pertumbuhan ±8, noise frekuensi ±3; ringkasan min/max aktual); (3) dinyatakan UMKM001–UMKM005 manual kasus uji, UMKM006–UMKM030 dibangkitkan seed 42; kualifikasi reproduksibilitas (identik pada g++/libstdc++ yang sama; `<random>` bisa beda antar compiler). Tidak ada kode/CSV/file lain diubah.
 - Build/test ringkas: compile PASS, run PASS, row-count PASS. Tidak ada binary di repo.
+
+## Log tahap 04
+- Dibaca: `00_README.md`, `PROJECT_SPEC.md`, `docs/design.md`, `docs/data_dictionary.md`, `AGENTS.md`, `PROGRESS.md`, `04_pointer_linked_list_crud.md`.
+- Dibuat: `src/umkm.h`, `src/umkm.cpp` (struct `Candidate`/`Node`, singly linked list head+next, insert/traverse/find/update/delete/count/clear, validateAndDerive, loadCsvTransactional, saveCsv). `tests/test_linked_list.cpp`. Fixture terpisah: `data/test_fixtures/invalid_values.csv`, `malformed_bad_number.csv`, `malformed_columns.csv`, `duplicate_id.csv`. `docs/linked_list_notes.md`. `README.md` diperbarui (perintah build). `.gitignore` ditambah `test_linked_list`.
+- Keputusan implementasi (sesuai desain): muat CSV transaksional (temp list; format rusak/kolom salah/angka tidak valid/ID duplikat => gagal + nomor baris, tanpa record parsial, data aktif tidak berubah). Field kosong numerik => status `DATA_INCOMPLETE` (tetap dimuat). `totalBiaya==0`/`pendapatan==0`/nilai negatif tidak sah => `INVALID`.
+- Perintah & hasil aktual:
+  - `g++ -std=c++17 -Wall -Wextra -pedantic -fsanitize=address,undefined -g tests/test_linked_list.cpp src/umkm.cpp -o test_linked_list` -> EXIT:0 (PASS; warning unused function diperbaiki lalu compile bersih)
+  - `./test_linked_list` (awal) -> EXIT:134, assertion gagal pada fixture invalid (parse kosong diperlakukan format rusak) (FAIL, diperbaiki)
+  - setelah perbaikan parse (EMPTY=>DATA_INCOMPLETE, BAD=>format error): compile EXIT:0, run EXIT:0, output: `[PASS] empty list`, `[PASS] insert/find/update/duplicate`, `[PASS] delete head/middle/tail`, `[PASS] load 30-row dataset`, `[PASS] fixture invalid values loaded with statuses`, `[PASS] malformed csv fails with line number and no partial load`, `[PASS] duplicate id fails transactional`, `[PASS] missing file handled`, `ALL TESTS PASSED` (PASS)
+- Revisi pasca-review tahap 04 (hanya `src/umkm.cpp`, `src/umkm.h`, `tests/test_linked_list.cpp`; plus catatan `docs/design.md` & README): (1) parser angka tolak non-finite (`nan`,`inf`) dan overflow (`errno==ERANGE` / range int) sebagai format rusak; `validateAndDerive` tambah guard `std::isfinite` (manual non-finite => INVALID); (2) `namaUsaha` berisi koma/kutip/newline => INVALID+catatan (sementara sebelum escaping tahap 09); (3) `insertNode`/`updateNodeById` memanggil `validateAndDerive` sendiri; (4) tes ganti `assert` ke makro `CHECK` (selalu eksekusi, hitung gagal, exit non-zero), tambah cek T001 DATA_INCOMPLETE + errorLine/pesan, tambah tes nan/inf/overflow dan nama berkoma; (5) `docs/design.md` dicatat: ID kosong/ID duplikat/kolom non-finite-overflow => muat gagal + nomor baris; (6) README: cara build/run dari root, tanpa `-DNDEBUG`.
+- Revisi lanjutan tahap 04 (hanya `src/umkm.cpp`, `tests/test_linked_list.cpp`, `docs/linked_list_notes.md`, `data/test_fixtures/*`): (1) `insertNode`/`updateNodeById` menolak (return false + pesan, record tidak disimpan) bila `namaUsaha` mengandung koma/kutip/newline; tes disesuaikan + tambah roundtrip simpan->muat (termasuk record INVALID dan DATA_INCOMPLETE bernama aman, file temp di `/tmp`); (2) fixture `malformed_nan/inf/overflow.csv` dijadikan statis di `data/test_fixtures/`, `writeFile` dihapus (tes tidak menulis ke repo); (3) `linked_list_notes.md` dikoreksi (insertNode O(n), appendNode O(1)), tambah ilustrasi alamat node konseptual, catat aturan nan/inf/overflow/nama terlarang.
+- Hasil aktual setelah revisi lanjutan (dari root repo):
+  - `g++ -std=c++17 -Wall -Wextra -pedantic -fsanitize=address,undefined -g tests/test_linked_list.cpp src/umkm.cpp -o test_linked_list` -> EXIT:0 (PASS)
+  - `./test_linked_list` -> EXIT:0, output: `[CASE] empty list done`, `[CASE] insert/find/update/duplicate done`, `[CASE] delete head/middle/tail done`, `[CASE] load 30-row dataset done`, `[CASE] fixture invalid values done`, `[CASE] malformed csv no partial load done`, `[CASE] duplicate id fails transactional done`, `[CASE] missing file handled done`, `[CASE] nan/inf/overflow rejected done`, `[CASE] comma-name rejected + non-finite guard done`, `[CASE] save/load roundtrip done`, `ALL TESTS PASSED` (PASS)
+- ASan+UBSan: tidak ada error/leak terlapor. Binary test dihapus dari repo. Tahap 04 tetap DONE (semua tes lolos).
 
 ## Kendala terbuka
 - Dokumen sumber pembagian kelompok & workbook data dictionary tidak tersedia di workspace; perlu disuplai pengguna untuk verifikasi silang formal.

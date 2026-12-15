@@ -1,0 +1,5 @@
+id,namaUsaha,jumlahPenjualan,pertumbuhanPenjualan,frekuensiTransaksi,pendapatan,totalBiaya,keuntunganBersih,efisiensiBiaya,marginKeuntungan,status,catatanStatus,data_origin,seed
+T001,UsahaKosong,10.00,,2,1000000.00,800000.00,200000.00,25.00,20.00,DATA_INCOMPLETE,pertumbuhanPenjualan kosong,SYNTHETIC,42
+T002,BiayaNol,50.00,1.00,10,5000000.00,0.00,5000000.00,0.00,100.00,VALID,,SYNTHETIC,42
+T003,PendapatanNol,50.00,1.00,10,0.00,100000.00,-100000.00,-100.00,0.00,VALID,,SYNTHETIC,42
+T004,Negatif, -1.00,2.00,-5,1000000.00,500000.00,500000.00,100.00,50.00,VALID,,SYNTHETIC,42

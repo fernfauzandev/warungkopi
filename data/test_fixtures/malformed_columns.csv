@@ -1,0 +1,2 @@
+id,namaUsaha,jumlahPenjualan,pertumbuhanPenjualan,frekuensiTransaksi,pendapatan,totalBiaya,keuntunganBersih,efisiensiBiaya,marginKeuntungan,status,catatanStatus,data_origin,seed
+C001,UsahaA,100.00,2.00,10,1000000.00,800000.00,200000.00,25.00,20.00,VALID,,SYNTHETIC
