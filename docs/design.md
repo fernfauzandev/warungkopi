@@ -306,18 +306,23 @@ END FUNCTION
 ```
 
 ### 7.5 Ranking (compute -> build -> selection sort)
+Rantai call stack (nyata, sesuai kode): `main() -> runMenu() -> showRanking() -> buildRanking() -> computeAllScores()`.
+Catatan: `computeAllScores()` adalah stub tahap 05 (belum hitung M1/M2/S); `normalizeBenefit()` mulai dipakai tahap 06. `buildRanking()` juga memanggil `selectionSortRanking()`.
 ```text
 FUNCTION showRanking(head):
-    CALL computeAllScores(head)        // wajib: pastikan skor terbaru
-    CALL buildRanking(head)
+    note <- ""
+    ranked <- buildRanking(head, note)   // runMenu -> showRanking -> buildRanking
+    print note
+    IF ranked kosong THEN print "Tidak ada record VALID untuk ranking"; RETURN
+    display ranking table (ranked)
+
 END FUNCTION
 
-FUNCTION buildRanking(head):
+FUNCTION buildRanking(head, note) RETURNS array:
+    CALL computeAllScores(head, note)    // buildRanking -> computeAllScores (stub tahap 05)
     arr <- collect VALID records from head
-    n <- count(arr)
-    IF n == 0 THEN print "Tidak ada record VALID untuk ranking"; RETURN
-    CALL selectionSortRanking(arr, n)
-    display ranking table
+    CALL selectionSortRanking(arr)       // buildRanking -> selectionSortRanking
+    RETURN arr
 END FUNCTION
 
 FUNCTION selectionSortRanking(arr, n):
@@ -466,11 +471,13 @@ flowchart TD
 ### 8.4 Sorting / ranking (Selection Sort)
 ```mermaid
 flowchart TD
-    A([Mulai showRanking]) --> A1["CALL computeAllScores(head)"]
-    A1 --> B["Kumpulkan record VALID ke array/list tampilan"]
+    A([Mulai showRanking]) --> A1["CALL buildRanking(head, note)"]
+    A1 --> A2["buildRanking: CALL computeAllScores(head, note) (stub tahap 05)"]
+    A2 --> B["Kumpulkan record VALID ke array/list tampilan"]
     B --> C{"n > 0?"}
     C -- Tidak --> D["Tampilkan: tidak ada record VALID untuk ranking"] --> Z([Selesai])
-    C -- Ya --> E["i = 0"]
+    C -- Ya --> S["CALL selectionSortRanking(arr)"]
+    S --> E["i = 0"]
     E --> F{"i < n-1?"}
     F -- Tidak --> P["Tampilkan ranking 1..n"] --> Z
     F -- Ya --> G["best = i; j = i+1"]
@@ -529,18 +536,19 @@ flowchart TD
 
 ## 9. Call Stack (wajib dapat dijelaskan)
 
-Rantai pemanggilan utama untuk ranking:
+Rantai pemanggilan utama untuk ranking (nyata, sesuai kode tahap 05):
 ```text
 main()
   -> runMenu()
     -> showRanking(head)
-      -> computeAllScores(head)
-        -> normalizeBenefit(x, minVal, maxVal)
+      -> buildRanking(head, note)
+        -> computeAllScores(head, note)   // stub tahap 05
 ```
+Catatan: `buildRanking()` juga memanggil `selectionSortRanking(arr)`. `normalizeBenefit(x, minVal, maxVal)` mulai masuk ke dalam `computeAllScores()` pada tahap 06.
 
-Urutan masuk (push ke call stack): `main` masuk pertama, lalu memanggil `runMenu`; saat user pilih ranking, `runMenu` memanggil `showRanking`; `showRanking` memanggil `computeAllScores`; untuk tiap indikator `computeAllScores` memanggil `normalizeBenefit`.
+Urutan masuk (push ke call stack): `main` masuk pertama, lalu memanggil `runMenu`; `runMenu` memanggil `showRanking`; `showRanking` memanggil `buildRanking`; `buildRanking` memanggil `computeAllScores` (dan setelah return memanggil `selectionSortRanking`).
 
-Urutan keluar (pop dari call stack, LIFO): `normalizeBenefit` selesai dan kembali ke `computeAllScores`; setelah semua skor dihitung `computeAllScores` kembali ke `showRanking`; setelah sort+tampil `showRanking` kembali ke `runMenu`; `runMenu` kembali ke loop/menu (atau ke `main` saat keluar).
+Urutan keluar (pop dari call stack, LIFO): `computeAllScores` selesai dan kembali ke `buildRanking`; `buildRanking` selesai (setelah sort) dan kembali ke `showRanking`; `showRanking` kembali ke `runMenu`; `runMenu` kembali ke `main`.
 
 Contoh lain: `main() -> runMenu() -> addRecord() -> validateAndDerive() -> push()` (stack aksi).
 

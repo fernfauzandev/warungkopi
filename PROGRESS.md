@@ -1,10 +1,10 @@
 # PROGRESS.md — K13 Pengelolaan Kinerja UMKM
 
 ## Status umum
-- Tahap aktif: 04 (Pointer & Linked List + CRUD) — selesai, menunggu instruksi tahap 05
+- Tahap aktif: 05 selesai (Sort/Search/Call Stack) — menunggu instruksi tahap 06
 - Model/Provider: Big Pickle via OpenCode (satu-satunya yang dipakai)
 - Biaya: $0 (gratis). Tidak ada billing/upgrade.
-- Last update: 2026-12-15
+- Last update: 2026-12-16
 
 ## Ringkasan tahap (01–12)
 
@@ -13,8 +13,8 @@
 | 01 | Analisis kebutuhan & spesifikasi | DONE | `PROJECT_SPEC.md`, `AGENTS.md`, `PROGRESS.md` dibuat. Sumber: `01_analisis_spesifikasi.md` (spec K13) dibaca. Dokumen pembagian kelompok & workbook data dictionary: TIDAK DITEMUKAN di workspace (lihat Catatan). |
 | 02 | Desain IPO & flowchart | DONE | `docs/design.md` dibuat (IPO umum+per modul M1/M2, struktur `Candidate`/`Node` singly linked list, pointer, menu, validasi/error handling, tie-break ranking, pseudocode, 6 flowchart Mermaid, analisis kompleksitas). Tidak ada source code aplikasi. |
 | 03 | Generator 30 data sintetis (C++17) | DONE | `tools/generate_data.cpp`, `data/dataset_synthetic.csv` (31 baris = 1 header + 30 data), `docs/data_dictionary.md`, `.gitignore` dibuat. Compile/run PASS (lihat log). |
-| 04 | Pointer + Linked List manual + CRUD | DONE | `src/umkm.h`, `src/umkm.cpp`, `tests/test_linked_list.cpp`, `data/test_fixtures/*`, `docs/linked_list_notes.md`, `README.md` (build cmd) dibuat. Compile+run test PASS (ASan+UBSan). |
-| 05 | Sort + Search manual + Call Stack | TODO | Belum dikerjakan. |
+| 04 | Pointer + Linked List manual + CRUD | DONE | `src/umkm.h`, `src/umkm.cpp`, `tests/test_linked_list.cpp`, `data/test_fixtures/*`, `docs/linked_list_notes.md`, `README.md` (build cmd) dibuat. Compile+run test PASS (ASan+UBSan). Revisi ID-spasi: PASS. |
+| 05 | Sort + Search manual + Call Stack | DONE | `src/sort_search.*`, `src/ranking.*`, `tests/test_sort_search.cpp`, `docs/algorithm_notes.md`. 2 tes (linked_list + sort_search) PASS (ASan+UBSan). |
 | 06 | Implementasi M1 (Penjualan) | TODO | Belum dikerjakan. |
 | 07 | Implementasi M2 (Keuangan) | TODO | Belum dikerjakan. |
 | 08 | Integrasi menu + ranking | TODO | Belum dikerjakan. |
@@ -74,6 +74,59 @@
   - `./test_linked_list` -> EXIT:0, output: `[CASE] empty list done`, `[CASE] insert/find/update/duplicate done`, `[CASE] delete head/middle/tail done`, `[CASE] load 30-row dataset done`, `[CASE] fixture invalid values done`, `[CASE] malformed csv no partial load done`, `[CASE] duplicate id fails transactional done`, `[CASE] missing file handled done`, `[CASE] nan/inf/overflow rejected done`, `[CASE] bad ID rejected done`, `[CASE] comma-name rejected + non-finite guard done`, `[CASE] save/load roundtrip done`, `ALL TESTS PASSED` (PASS)
 - ASan+UBSan: tidak ada error/leak terlapor. Binary test dihapus. Tahap 04 **DONE** (semua tes lolos).
 
+- Revisi tahap 04 (spasi ID, 2026-12-16): `validateAndDerive` dan `insertNode` kini memvalidasi ID mentah dengan `isValidIdChars(v.id/c.id)` (tanpa `trim`), sehingga ID ber-spasi depan/belakang ditolak; pengecekan ID kosong tetap pakai `trim`. Tes ditambah: insertNode menolak `"U1 "` dan `" U2"`, menerima `"OK-1_a"`, dan setelah save+load ID tetap persis sama. `docs/linked_list_notes.md` diperbarui. Bukti build+run ada di Log tahap 05 (tes gabungan, PASS).
+
+## Log tahap 05
+- Perbaikan gabungan tahap 04/05 (2026-12-16). Tidak ada git push, tidak lanjut tahap 06.
+- Perubahan kode/doc: `src/umkm.cpp` (ID raw, tanpa trim), `tests/test_linked_list.cpp` (kasus spasi ID + roundtrip persis), `tests/test_sort_search.cpp` (hapus `<sstream>`, tambah komentar TODO pada CHECK "STUB", tambah tes properti acak 200 putaran n 0..40), `src/ranking.cpp` (komentar demo tahap 05 -> diganti menu asli tahap 08), `docs/design.md` (rantai call stack bagian 9/7.5/flowchart 8.4 disamakan dengan kode), `docs/algorithm_notes.md` (rantai call stack + catatan linearSearchByNama case-sensitive/persis + catatan EPS), `docs/linked_list_notes.md` (aturan ID tanpa spasi).
+- Perintah & output asli (dari root repo):
+
+Perintah:
+`g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined tests/test_linked_list.cpp src/umkm.cpp -o test_linked_list && ./test_linked_list`
+
+Output:
+```text
+[CASE] empty list done
+[CASE] insert/find/update/duplicate done
+[CASE] delete head/middle/tail done
+[CASE] load 30-row dataset done
+[CASE] fixture invalid values done
+[CASE] malformed csv no partial load done
+[CASE] duplicate id fails transactional done
+[CASE] missing file handled done
+[CASE] nan/inf/overflow rejected done
+[CASE] bad ID rejected done
+[CASE] id spaces rejected + roundtrip exact done
+[CASE] comma-name rejected + non-finite guard done
+[CASE] save/load roundtrip done
+ALL TESTS PASSED
+```
+
+Perintah:
+`g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined tests/test_sort_search.cpp src/umkm.cpp src/sort_search.cpp src/ranking.cpp -o test_sort_search && ./test_sort_search`
+
+Output:
+```text
+[CASE] sort empty done
+[CASE] sort one element done
+[CASE] sort reverse order done
+[CASE] sort tie-break (M1 desc, ID asc, EPS) done
+[CASE] sort random property (200 runs, n 0..40) done
+[CASE] linear search (found/not found/empty) done
+[CASE] buildRanking filter+sort+stub note done
+[CASE] call stack demo output begin
+=== Demo Call Stack (tahap 05) ===
+computeAllScores: STUB (M1/M2/S belum dihitung; skor memakai nilai yang sudah ada)
+Rank ID        Nama                    M1        M2         S
+1    UMKM002   Beta                 70.00     90.00     80.00
+2    UMKM001   Alpha                60.00     60.00     60.00
+[CASE] call stack demo output end
+[CASE] call stack chain invoked done
+ALL TESTS PASSED
+```
+
+- Hasil: kedua tes PASS (exit 0), ASan+UBSan aktif. Binary test dihapus setelah run.
+
 ## Kendala terbuka
 - Dokumen sumber pembagian kelompok & workbook data dictionary tidak tersedia di workspace; perlu disuplai pengguna untuk verifikasi silang formal.
-- 2026-12-15: FULL STOP, Big Pickle free usage exceeded di akun A dan B. Menunggu limit pulih / arahan dosen.
+- 2026-12-16: Limit harian Big Pickle pulih; pekerjaan tahap 04/05 dilanjutkan (tanpa ganti model/provider).

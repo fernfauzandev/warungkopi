@@ -55,7 +55,7 @@ void showRanking(Node* head) {
 }
 
 void runMenu(Node* head) {
-    // Demonstrasi call stack nyata (tanpa menu interaktif penuh; tahap 08).
+    // Demo call stack tahap 05 saja. Fungsi ini akan diganti menu interaktif asli di tahap 08.
     std::cout << "=== Demo Call Stack (tahap 05) ===\n";
     showRanking(head); // Call Stack: main -> runMenu -> showRanking
 }

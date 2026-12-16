@@ -2,8 +2,8 @@
 #include "../src/sort_search.h"
 #include "../src/ranking.h"
 
+#include <cstdlib>
 #include <iostream>
-#include <sstream>
 #include <string>
 #include <vector>
 
@@ -140,6 +140,7 @@ static void testBuildRankingFiltersValidAndSorts() {
     CHECK(ranked[0].id == "UMKM005"); // S 70 M1 65
     CHECK(ranked[1].id == "UMKM004"); // S 70 M1 60
     CHECK(ranked[2].id == "UMKM001"); // S 50
+    // TODO(tahap 06-08): saat computeAllScores() bukan stub lagi, ganti/ubah CHECK ini.
     CHECK(note.find("STUB") != std::string::npos);
     clearList(head, tail);
     std::cout << "[CASE] buildRanking filter+sort+stub note done\n";
@@ -158,12 +159,43 @@ static void testCallStackChain() {
     std::cout << "[CASE] call stack chain invoked done\n";
 }
 
+static void testSelectionSortRandomProperty() {
+    // Uji properti: 200 putaran acak (seed tetap), n 0..40.
+    std::srand(42);
+    for (int t = 0; t < 200; ++t) {
+        const int n = std::rand() % 41; // 0..40
+        std::vector<Candidate> arr;
+        arr.reserve(static_cast<size_t>(n));
+        for (int i = 0; i < n; ++i) {
+            Candidate c;
+            c.id = "ID" + std::to_string(std::rand() % 1000);
+            c.namaUsaha = "U" + std::to_string(i);
+            c.status = "VALID";
+            // skor acak, termasuk nilai yang bisa memicu tie/EPS
+            c.skorAkhir = static_cast<double>(std::rand() % 1000) / 10.0;
+            c.skorM1 = static_cast<double>(std::rand() % 1000) / 10.0;
+            c.skorM2 = static_cast<double>(std::rand() % 1000) / 10.0;
+            arr.push_back(c);
+        }
+        std::vector<Candidate> sortedArr = arr;
+        selectionSortRanking(sortedArr);
+        CHECK(sortedArr.size() == arr.size());
+        for (size_t i = 0; i + 1 < sortedArr.size(); ++i) {
+            // Urutan harus non-menaik menurut kriteria ranking (tidak ada elemen setelah
+            // yang lebih baik dari elemen sebelumnya).
+            CHECK(!isBetterRanking(sortedArr[i + 1], sortedArr[i]));
+        }
+    }
+    std::cout << "[CASE] sort random property (200 runs, n 0..40) done\n";
+}
+
 int main() {
     // main() is the top of the required real call stack chain when calling runMenu().
     testSelectionSortEmpty();
     testSelectionSortOne();
     testSelectionSortReverse();
     testSelectionSortTieBreak();
+    testSelectionSortRandomProperty();
     testLinearSearch();
     testBuildRankingFiltersValidAndSorts();
     testCallStackChain();

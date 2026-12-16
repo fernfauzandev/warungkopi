@@ -231,6 +231,53 @@ static void testBadIdRejected() {
     std::cout << "[CASE] bad ID rejected done\n";
 }
 
+static void testIdSpacesRejectedAndRoundTrip() {
+    Node* head = nullptr; Node* tail = nullptr; std::string err;
+    // Spasi di depan/belakang harus ditolak (validasi pada ID mentah, tanpa trim).
+    Candidate trail = makeValid("U1 ", "Trail", 10, 1, 2, 1000, 500);
+    bool insTrail = insertNode(head, tail, trail, err);
+    CHECK(insTrail == false);
+    CHECK(head == nullptr);
+    CHECK(findNodeById(head, "U1 ") == nullptr);
+
+    err.clear();
+    Candidate lead = makeValid(" U2", "Lead", 10, 1, 2, 1000, 500);
+    bool insLead = insertNode(head, tail, lead, err);
+    CHECK(insLead == false);
+    CHECK(head == nullptr);
+    CHECK(findNodeById(head, " U2") == nullptr);
+
+    // ID sah (huruf, angka, -, _) diterima.
+    err.clear();
+    Candidate ok = makeValid("OK-1_a", "Aman", 10, 1, 2, 1000, 500);
+    bool insOk = insertNode(head, tail, ok, err);
+    CHECK(insOk == true);
+    CHECK(head != nullptr);
+    Node* found = findNodeById(head, "OK-1_a");
+    CHECK(found != nullptr);
+    if (found != nullptr) CHECK(found->data.id == "OK-1_a");
+
+    // Setelah simpan lalu muat, ID tetap persis sama.
+    const std::string path = "/tmp/umkm_id_roundtrip_tmp.csv";
+    std::string saveErr;
+    bool saved = saveCsv(head, path, saveErr);
+    CHECK(saved == true);
+    clearList(head, tail);
+
+    LoadResult r = loadCsvTransactional(path);
+    CHECK(r.ok == true);
+    CHECK(r.count == 1);
+    Node* n = findNodeById(r.head, "OK-1_a");
+    CHECK(n != nullptr);
+    if (n != nullptr) CHECK(n->data.id == "OK-1_a");
+    CHECK(findNodeById(r.head, "U1 ") == nullptr);
+    CHECK(findNodeById(r.head, " U2") == nullptr);
+
+    clearList(r.head, r.tail);
+    std::remove(path.c_str());
+    std::cout << "[CASE] id spaces rejected + roundtrip exact done\n";
+}
+
 static void testCommaNameManualRejected() {
     Candidate c;
     c.id = "C001";
@@ -322,6 +369,7 @@ int main() {
     testMissingFile();
     testNanInfOverflow();
     testBadIdRejected();
+    testIdSpacesRejectedAndRoundTrip();
     testCommaNameManualRejected();
     testSaveLoadRoundTrip();
     if (g_fail == 0) {

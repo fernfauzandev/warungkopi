@@ -29,9 +29,12 @@ head -> [0x100 | data: UMKM001 | next: 0x160] -> [0x160 | data: UMKM002 | next: 
 | Clear/destructor | O(n) | delete semua node |
 
 ## Aturan validasi/muat CSV
-- ID hanya boleh huruf, angka, `-`, `_` (tanpa spasi/koma/kutip). `insertNode` menolak ID terlarang (return false + pesan, tidak disimpan). `validateAndDerive` memberi status `INVALID` untuk ID terlarang. Muat CSV memperlakukan ID kosong/terlarang sebagai format rusak (muat gagal + nomor baris).
+- ID hanya boleh huruf, angka, `-`, `_` (tanpa spasi). Validasi ID dilakukan pada nilai **mentah** (tanpa `trim`), sehingga ID dengan spasi di depan/belakang (mis. `"U1 "` / `" U2"`) ditolak. Pengecekan "ID kosong" tetap memakai `trim`.
+  - `insertNode` menolak ID terlarang/spasi (return false + pesan, tidak disimpan).
+  - `validateAndDerive` memberi status `INVALID` untuk ID terlarang/spasi.
+  - Muat CSV memperlakukan ID kosong/terlarang sebagai format rusak (muat gagal + nomor baris).
 - Muat CSV **transaksional** (temp list). Format rusak => muat gagal + nomor baris, tanpa record parsial, data aktif tidak berubah.
-- Format rusak mencakup: jumlah kolom salah, kolom angka/ID tidak valid, nilai non-finite (`nan`,`inf`), overflow numerik (`ERANGE`/di luar range int), ID kosong/terlarang, ID duplikat dalam file.
+- Format rusak mencakup: jumlah kolom salah, kolom angka/ID tidak valid, nilai non-finite (`nan`,`inf`), overflow numerik (`ERANGE`/di luar range int), ID kosong/terlarang (termasuk spasi), ID duplikat dalam file.
 - Field numerik kosong / field wajib kosong => `DATA_INCOMPLETE` (record tetap dimuat).
 - `totalBiaya==0` / `pendapatan==0` / nilai negatif tidak sah / hasil turunan non-finite => `INVALID`.
 - `namaUsaha` mengandung koma/kutip/newline => ditolak oleh `insertNode`/`updateNodeById` (return false + pesan; record tidak disimpan). Validator juga menandai INVALID sebagai guard.

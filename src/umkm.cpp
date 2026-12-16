@@ -72,7 +72,8 @@ Candidate validateAndDerive(Candidate c) {
         c.catatanStatus = "field wajib kosong";
         return c;
     }
-    if (!isValidIdChars(trim(c.id))) {
+    // ID divalidasi pada nilai mentah (tanpa trim): spasi depan/belakang ditolak.
+    if (!isValidIdChars(c.id)) {
         c.status = "INVALID";
         c.catatanStatus = "id mengandung karakter terlarang";
         return c;
@@ -146,7 +147,8 @@ bool insertNode(Node*& head, Node*& tail, const Candidate& c, std::string& error
         error = "ID kosong";
         return false;
     }
-    if (!isValidIdChars(trim(v.id))) {
+    // ID divalidasi pada nilai mentah (tanpa trim): spasi depan/belakang ditolak.
+    if (!isValidIdChars(v.id)) {
         error = "ID mengandung karakter terlarang (hanya huruf/angka/-/_)";
         return false;
     }

@@ -75,6 +75,10 @@ List: UMKM001(Bakso) -> UMKM002(Soto) -> UMKM003(Mie) -> NULL
 - Waktu: O(n) (paling buruk/target tidak ada = n perbandingan; terbaik O(1) di head).
 - Ruang tambahan: O(1).
 
+### Catatan perilaku
+- `linearSearchByNama` memakai pencocokan **persis** (`==`) dan **case-sensitive** (mis. `"Bakso"` != `"bakso"`).
+- Pencarian mengembalikan node pertama yang cocok (traversal dari head).
+
 ### Lokasi kode
 - `src/sort_search.h`: deklarasi `linearSearchById`, `linearSearchByNama`.
 - `src/sort_search.cpp`: implementasi traversal pointer `while (cur != nullptr)`.
@@ -84,7 +88,7 @@ List: UMKM001(Bakso) -> UMKM002(Soto) -> UMKM003(Mie) -> NULL
 ### Rantai wajib
 `main()` -> `runMenu()` -> `showRanking()` -> `buildRanking()` -> `computeAllScores()`
 
-`computeAllScores()` adalah **stub tahap 05** (tidak menghitung M1/M2; hanya mengisi `note`). Perhitungan nyata ditunda ke tahap 06–08.
+Catatan: `buildRanking()` juga memanggil `collectValid()` dan `selectionSortRanking()`. `computeAllScores()` adalah **stub tahap 05** (tidak menghitung M1/M2; hanya mengisi `note`); perhitungan nyata ditunda ke tahap 06–08.
 
 ### Lokasi kode
 - `tests/test_sort_search.cpp`: `main()` memanggil `testCallStackChain()` yang memanggil `runMenu(head)`.
@@ -104,7 +108,10 @@ main()                         // entry program (tes)
 Urutan masuk: main -> runMenu -> showRanking -> buildRanking -> computeAllScores. Urutan keluar: computeAllScores -> buildRanking -> showRanking -> runMenu -> main. Ini call stack mesin nyata (pemanggilan fungsi bersarang), bukan struktur data tiruan.
 
 ### Bukti eksekusi aktual
-`./test_sort_search` (2026-12-15, build dengan `-fsanitize=address,undefined`): mencetak header demo, note stub "computeAllScores: STUB...", tabel ranking terurut, lalu `ALL TESTS PASSED` (EXIT:0).
+`./test_sort_search` (2026-12-16, build dengan `-fsanitize=address,undefined`): mencetak header demo, note stub "computeAllScores: STUB...", tabel ranking terurut, lalu `ALL TESTS PASSED` (EXIT:0).
+
+## Catatan tambahan
+- Perbandingan skor memakai `RANK_EPS = 1e-9`. Perbandingan berbasis epsilon **tidak transitif secara sempurna** (kasus batas teoretis), namun untuk 30 data dan skor yang dipakai di proyek ini efeknya dapat diabaikan; tie-break ID membuat hasil deterministik.
 
 ## 4) Kasus uji tahap 05 (aktual)
 - Sort: data kosong, satu elemen, urutan terbalik, skor seri (tie-break M1 desc lalu ID asc) termasuk tie epsilon (<=1e-9).
