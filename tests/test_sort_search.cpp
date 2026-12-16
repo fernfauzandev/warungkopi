@@ -2,6 +2,7 @@
 #include "../src/sort_search.h"
 #include "../src/ranking.h"
 
+#include <cmath>
 #include <cstdlib>
 #include <iostream>
 #include <string>
@@ -121,13 +122,30 @@ static void testLinearSearch() {
     std::cout << "[CASE] linear search (found/not found/empty) done\n";
 }
 
+// Record VALID dibuat lewat validateAndDerive agar computeAllScores bisa menghitung
+// dari field sumber (jalur buildRanking tidak memakai skor manual).
+static Candidate makeDerivedForRanking(const std::string& id, const std::string& nama,
+                                       double jual, double tumbuh, int freq,
+                                       double pendapatan, double totalBiaya) {
+    Candidate c;
+    c.id = id;
+    c.namaUsaha = nama;
+    c.jumlahPenjualan = jual;
+    c.pertumbuhanPenjualan = tumbuh;
+    c.frekuensiTransaksi = freq;
+    c.pendapatan = pendapatan;
+    c.totalBiaya = totalBiaya;
+    return validateAndDerive(c);
+}
+
 static void testBuildRankingFiltersValidAndSorts() {
     Node* head = nullptr; Node* tail = nullptr;
-    Candidate a = makeCandidate("UMKM001", "A", "VALID", 50, 50, 50);
-    Candidate b = makeCandidate("UMKM002", "B", "INVALID", 99, 99, 99);
-    Candidate c = makeCandidate("UMKM003", "C", "DATA_INCOMPLETE", 88, 88, 88);
-    Candidate d = makeCandidate("UMKM004", "D", "VALID", 70, 60, 80);
-    Candidate e = makeCandidate("UMKM005", "E", "VALID", 70, 65, 75); // tie S, M1 higher than D
+    Candidate a = makeDerivedForRanking("UMKM001", "A", 300, 20, 30, 2000, 500);
+    Candidate b = makeDerivedForRanking("UMKM002", "B", 1, 1, 1, 1000, 0); // INVALID (biaya nol)
+    Candidate c; c.id = "UMKM003"; c.namaUsaha = ""; c.status = "DATA_INCOMPLETE";
+    c.skorAkhir = 88.0; // sentinel: tidak boleh diubah computeAllScores
+    Candidate d = makeDerivedForRanking("UMKM004", "D", 200, 10, 20, 1500, 500);
+    Candidate e = makeDerivedForRanking("UMKM005", "E", 100, 0, 10, 1200, 600);
     appendNode(head, tail, createNode(a));
     appendNode(head, tail, createNode(b));
     appendNode(head, tail, createNode(c));
@@ -136,24 +154,32 @@ static void testBuildRankingFiltersValidAndSorts() {
 
     std::string note;
     std::vector<Candidate> ranked = buildRanking(head, note);
+    CHECK(b.status == "INVALID");
     CHECK(ranked.size() == 3);
-    CHECK(ranked[0].id == "UMKM005"); // S 70 M1 65
-    CHECK(ranked[1].id == "UMKM004"); // S 70 M1 60
-    CHECK(ranked[2].id == "UMKM001"); // S 50
-    // TODO(tahap 06-08): saat computeAllScores() bukan stub lagi, ganti/ubah CHECK ini.
-    CHECK(note.find("STUB") != std::string::npos);
+    CHECK(note.find("Skor dihitung untuk 3 record VALID") != std::string::npos);
+    CHECK(ranked[0].id == "UMKM001"); // M1 dan M2 tertinggi => S 100
+    CHECK(ranked[1].id == "UMKM004");
+    CHECK(ranked[2].id == "UMKM005");
+    for (size_t i = 0; i < ranked.size(); ++i) {
+        CHECK(std::fabs(ranked[i].skorAkhir -
+                        (0.50 * ranked[i].skorM1 + 0.50 * ranked[i].skorM2)) < 1e-9);
+    }
+    CHECK(ranked[0].skorAkhir > ranked[1].skorAkhir);
+    CHECK(ranked[1].skorAkhir > ranked[2].skorAkhir);
+    CHECK(findNodeById(head, "UMKM002")->data.skorAkhir == 0.0); // non-VALID tidak diubah
+    CHECK(findNodeById(head, "UMKM003")->data.skorAkhir == 88.0);
     clearList(head, tail);
-    std::cout << "[CASE] buildRanking filter+sort+stub note done\n";
+    std::cout << "[CASE] buildRanking compute-real + filter + sort done\n";
 }
 
 static void testCallStackChain() {
-    // Real chain: main() -> runMenu() -> showRanking() -> buildRanking() -> computeAllScores()
-    // We invoke runMenu() here; main() calls this test/main flow.
+    // Rantai nyata di aplikasi: main() -> runMenu() -> showRanking() -> buildRanking() -> computeAllScores().
+    // Di tes ini showRanking() dipanggil langsung agar tidak memblock input interaktif.
     Node* head = nullptr; Node* tail = nullptr;
-    appendNode(head, tail, createNode(makeCandidate("UMKM001", "Alpha", "VALID", 60, 60, 60)));
-    appendNode(head, tail, createNode(makeCandidate("UMKM002", "Beta", "VALID", 80, 70, 90)));
+    appendNode(head, tail, createNode(makeDerivedForRanking("UMKM001", "Alpha", 100, 5, 10, 1000, 500)));
+    appendNode(head, tail, createNode(makeDerivedForRanking("UMKM002", "Beta", 200, -5, 20, 1500, 600)));
     std::cout << "[CASE] call stack demo output begin\n";
-    runMenu(head); // prints ranking
+    showRanking(head); // showRanking -> buildRanking -> computeAllScores -> computeM1Scores/M2Scores
     std::cout << "[CASE] call stack demo output end\n";
     clearList(head, tail);
     std::cout << "[CASE] call stack chain invoked done\n";
@@ -190,7 +216,7 @@ static void testSelectionSortRandomProperty() {
 }
 
 int main() {
-    // main() is the top of the required real call stack chain when calling runMenu().
+    // Di aplikasi, main() -> runMenu() -> showRanking(); di tes ini showRanking() dipanggil langsung.
     testSelectionSortEmpty();
     testSelectionSortOne();
     testSelectionSortReverse();

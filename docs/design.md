@@ -177,34 +177,35 @@ Catatan: urutan/label menu dapat disesuaikan saat implementasi, tetapi fungsi in
 
 ### 7.1 Alur utama
 ```text
+// Implementasi nyata tahap 08 (stack riwayat/undo masuk tahap 09).
 FUNCTION main():
-    head <- NULL
-    stack <- initStack()
-    CALL loadDataAuto(head, stack)   // prioritas umkm_saved.csv, fallback dataset_synthetic.csv
-    CALL runMenu(head, stack)
-    CALL freeList(head)
+    head <- NULL; tail <- NULL
+    CALL loadDataAuto(head, tail)    // prioritas umkm_saved.csv, fallback dataset_synthetic.csv
+    CALL runMenu(head, tail)
+    CALL clearList(head, tail)
 END FUNCTION
 
-FUNCTION runMenu(head, stack):
+FUNCTION runMenu(head, tail):
     loop <- true
     WHILE loop = true DO
         CALL showMenu()
-        choice <- readIntSafe()
+        choice <- readMenuChoice(stdin, 0, 12, choice)  // aman: non-angka/kosong/rentang/EOF
+        IF EOF THEN print "EOF terdeteksi. Keluar dari menu."; BREAK
+        IF pilihan tidak valid THEN print "Pilihan tidak valid. Masukkan angka 0..12."; CONTINUE
         SWITCH choice
-            CASE 1: CALL loadDataMenu(head, stack)      // prioritas saved, fallback synthetic
-            CASE 2: CALL loadDataFromSource(head, stack, "data/dataset_synthetic.csv")
-            CASE 3: CALL displayAll(head)
-            CASE 4: CALL addRecord(head, stack)
-            CASE 5: CALL editRecord(head, stack)
-            CASE 6: CALL deleteRecord(head, stack)
-            CASE 7: CALL searchRecord(head)
-            CASE 8: CALL computeAllScores(head)
+            CASE 1: CALL loadDataAuto(head, tail)        // replace-after-success
+            CASE 2: CALL loadDataFromPath(head, tail, "data/dataset_synthetic.csv")
+            CASE 3: IF head = NULL THEN print "Data kosong." ELSE CALL displayList(head)
+            CASE 4: CALL readCandidateFields() + insertNode(head, tail)
+            CASE 5: linearSearchById() + readCandidateFields() + updateNodeById()
+            CASE 6: CALL deleteNodeById(head, tail)
+            CASE 7: CALL linearSearchById() / linearSearchByNama()
+            CASE 8: CALL computeAllScores(head, note) + tampil tabel M1/M2/S
             CASE 9: CALL showRanking(head)
-            CASE 10: CALL showStack(stack)
-            CASE 11: CALL undoLast(head, stack)
-            CASE 12: CALL saveData(head, "data/umkm_saved.csv")
-            CASE 0: loop <- false
-            DEFAULT: print "Pilihan tidak valid"
+            CASE 10: print "Riwayat aksi belum tersedia, diimplementasikan di tahap 09"
+            CASE 11: print "Undo belum tersedia, diimplementasikan di tahap 09"
+            CASE 12: CALL saveCsv(head, "data/umkm_saved.csv")
+            CASE 0: print "Keluar dari aplikasi."; loop <- false
         END SWITCH
     END WHILE
 END FUNCTION
@@ -275,52 +276,46 @@ END FUNCTION
 ```
 
 ### 7.4 Hitung skor (min-max BENEFIT)
-Implementasi tahap 06/07: `normalizeBenefit()` berada di `src/scoring.h`/`src/scoring.cpp` (dipakai bersama M1 dan M2, tanda tangan sama). `computeM1Scores()` ada di `src/m1.*`, `computeM2Scores()` di `src/m2.*` (memakai field turunan hasil `validateAndDerive`, bukan menghitung ulang). Keduanya mengisi skor hanya pada record VALID. `computeAllScores()` di `src/ranking.cpp` masih stub sampai tahap 08. Rincian: `docs/m1_method.md`, `docs/m2_method.md`.
+Implementasi tahap 06/07/08: `normalizeBenefit()` berada di `src/scoring.h`/`src/scoring.cpp` (dipakai bersama M1 dan M2, tanda tangan sama). `computeM1Scores()` ada di `src/m1.*`, `computeM2Scores()` di `src/m2.*` (memakai field turunan hasil `validateAndDerive`, bukan menghitung ulang). Keduanya mengisi skor hanya pada record VALID. Sejak tahap 08, `computeAllScores()` di `src/ranking.cpp` memanggil kedua modul itu lalu mengisi `skorAkhir = 0.50*M1 + 0.50*M2` untuk record VALID (satu traversal pointer); `note` berisi jumlah record VALID atau "Tidak ada record VALID". Rincian: `docs/m1_method.md`, `docs/m2_method.md`.
 ```text
 FUNCTION normalizeBenefit(x, minVal, maxVal) RETURNS double:
     IF maxVal == minVal THEN RETURN 50.0
     RETURN 100.0 * (x - minVal) / (maxVal - minVal)
 END FUNCTION
 
-FUNCTION computeAllScores(head):
-    // 1) kumpulkan min/max per indikator dari record VALID saja
-    compute min/max for jumlahPenjualan, pertumbuhanPenjualan, frekuensiTransaksi,
-            keuntunganBersih, efisiensiBiaya, marginKeuntungan over VALID records
-    IF no VALID record THEN print "Tidak ada record VALID"; RETURN
-    // 2) hitung skor per record VALID
+FUNCTION computeAllScores(head, note):
+    CALL computeM1Scores(head)   // src/m1.cpp: min/max VALID -> skorM1
+    CALL computeM2Scores(head)   // src/m2.cpp: field turunan VALID -> skorM2
+    n <- 0
     current <- head
     WHILE current != NULL DO
         IF current.data.status == "VALID" THEN
-            sJual <- normalizeBenefit(current.data.jumlahPenjualan, minJual, maxJual)
-            sTumbuh <- normalizeBenefit(current.data.pertumbuhanPenjualan, minTumbuh, maxTumbuh)
-            sFreq <- normalizeBenefit(current.data.frekuensiTransaksi, minFreq, maxFreq)
-            sUntung <- normalizeBenefit(current.data.keuntunganBersih, minUntung, maxUntung)
-            sEf <- normalizeBenefit(current.data.efisiensiBiaya, minEf, maxEf)
-            sMargin <- normalizeBenefit(current.data.marginKeuntungan, minMargin, maxMargin)
-            current.data.skorM1 <- 0.50*sJual + 0.30*sTumbuh + 0.20*sFreq
-            current.data.skorM2 <- 0.50*sUntung + 0.30*sEf + 0.20*sMargin
             current.data.skorAkhir <- 0.50*current.data.skorM1 + 0.50*current.data.skorM2
+            n <- n + 1
         END IF
         current <- current.next
     END WHILE
+    IF n = 0 THEN note <- "Tidak ada record VALID"
+    ELSE note <- "Skor dihitung untuk " + n + " record VALID"
 END FUNCTION
 ```
 
 ### 7.5 Ranking (compute -> build -> selection sort)
 Rantai call stack (nyata, sesuai kode): `main() -> runMenu() -> showRanking() -> buildRanking() -> computeAllScores()`.
-Catatan: `computeAllScores()` adalah stub tahap 05 (belum hitung M1/M2/S); `normalizeBenefit()` mulai dipakai tahap 06. `buildRanking()` juga memanggil `selectionSortRanking()`.
+Catatan: sejak tahap 08 `computeAllScores()` menghitung M1/M2/S nyata; `buildRanking()` juga memanggil `selectionSortRanking()`. Tampilan ranking memuat kolom `Status` dan daftar record non-VALID dengan `catatanStatus` di bawah tabel.
 ```text
 FUNCTION showRanking(head):
     note <- ""
     ranked <- buildRanking(head, note)   // runMenu -> showRanking -> buildRanking
     print note
-    IF ranked kosong THEN print "Tidak ada record VALID untuk ranking"; RETURN
-    display ranking table (ranked)
-
+    IF head = NULL THEN print "Data kosong."; RETURN
+    IF ranked kosong THEN print "Tidak ada record VALID untuk ranking"
+    ELSE display ranking table (rank: ID, Nama, M1, M2, S, Status; 2 desimal)
+    // lanjut: tampilkan record DATA_INCOMPLETE/INVALID + alasan (tidak masuk ranking)
 END FUNCTION
 
 FUNCTION buildRanking(head, note) RETURNS array:
-    CALL computeAllScores(head, note)    // buildRanking -> computeAllScores (stub tahap 05)
+    CALL computeAllScores(head, note)    // buildRanking -> computeAllScores (nyata tahap 08)
     arr <- collect VALID records from head
     CALL selectionSortRanking(arr)       // buildRanking -> selectionSortRanking
     RETURN arr
@@ -537,15 +532,19 @@ flowchart TD
 
 ## 9. Call Stack (wajib dapat dijelaskan)
 
-Rantai pemanggilan utama untuk ranking (nyata, sesuai kode tahap 05):
+Rantai pemanggilan utama untuk ranking (nyata, sesuai kode tahap 08 di `src/main.cpp`/`src/menu.cpp`):
 ```text
 main()
-  -> runMenu()
-    -> showRanking(head)
+  -> loadDataAuto(head, tail)            // replace-after-success
+  -> runMenu(head, tail)
+    -> showRanking(head)                 // pilihan menu 9
       -> buildRanking(head, note)
-        -> computeAllScores(head, note)   // stub tahap 05
+        -> computeAllScores(head, note)  // nyata: M1 + M2 + S
+          -> computeM1Scores(head) -> normalizeBenefit()
+          -> computeM2Scores(head) -> normalizeBenefit()
+        -> selectionSortRanking(arr)
 ```
-Catatan: `buildRanking()` juga memanggil `selectionSortRanking(arr)`. Tahap 06 mengimplementasikan `computeM1Scores()` di `src/m1.*`; tahap 07 menambah `computeM2Scores()` di `src/m2.*`. Keduanya memanggil `normalizeBenefit()` dari `src/scoring.*`. Penyambungan M1/M2 dan perhitungan `S` ke `computeAllScores()` ditunda sampai tahap 08 (fungsi itu masih stub).
+Catatan: `buildRanking()` juga memanggil `selectionSortRanking(arr)`. Modul M1 ada di `src/m1.*`, M2 di `src/m2.*`, normalisasi bersama di `src/scoring.*`. `S = 0.50*M1 + 0.50*M2` dihitung di `computeAllScores()` hanya untuk record VALID. Input menu aman ada di `src/menu.cpp` (`readMenuChoice`, `readDoubleValue`, `readIntValue`, `readNonEmptyLine`, `readRawLine`) dan diuji dengan `std::istringstream`.
 
 Urutan masuk (push ke call stack): `main` masuk pertama, lalu memanggil `runMenu`; `runMenu` memanggil `showRanking`; `showRanking` memanggil `buildRanking`; `buildRanking` memanggil `computeAllScores` (dan setelah return memanggil `selectionSortRanking`).
 

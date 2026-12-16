@@ -5,39 +5,66 @@ Proyek UAS (K13 — Pengelolaan Kinerja UMKM). Implementasi utama: C++17 (consol
 ## Struktur
 - `tools/generate_data.cpp` — generator dataset sintetis (30 record, seed 42)
 - `data/dataset_synthetic.csv` — dataset sumber (read-only)
+- `data/umkm_saved.csv` — file simpanan aplikasi (diabaikan git, dibuat saat menu Simpan)
 - `data/test_fixtures/` — fixture uji terpisah (invalid/malformed/duplikat)
-- `src/` — source modul (`umkm.h`, `umkm.cpp`)
-- `tests/` — test (tanpa framework eksternal)
-- `docs/` — desain & data dictionary
+- `src/` — modul: `umkm` (linked list + CSV + validasi), `sort_search`, `scoring`, `m1`, `m2`, `ranking`, `menu`, `main`
+- `tests/` — test dan skrip e2e (tanpa framework eksternal)
+- `docs/` — desain, data dictionary, dan catatan metode
 
-## Build & run
+## Build & jalankan aplikasi
 
-Jalankan semua perintah dari **root repo** (`/workspaces/warungkopi`).
+Jalankan semua perintah dari **root repo**.
 
-### Generator data
+```bash
+g++ -std=c++17 -Wall -Wextra -pedantic src/*.cpp -o app
+./app
+```
+
+Aplikasi memuat `data/umkm_saved.csv` bila ada; jika tidak ada, fallback ke `data/dataset_synthetic.csv`.
+Menu: Muat, Muat ulang sumber, Tampil semua, Tambah, Ubah, Hapus, Cari (ID/Nama), Hitung skor, Ranking, Riwayat, Undo, Simpan, Keluar.
+Skor akhir `S = 0.50*M1 + 0.50*M2` dihitung untuk record `VALID`; ranking memakai Selection Sort manual dengan tie-break S desc, M1 desc, ID asc.
+
+## Generator data
+
 ```bash
 g++ -std=c++17 -Wall -Wextra -pedantic tools/generate_data.cpp -o generate_data
 ./generate_data
 ```
 
-### Test tahap 04 (linked list + CSV transaksional) dengan sanitizers
-```bash
-g++ -std=c++17 -Wall -Wextra -pedantic -fsanitize=address,undefined -g \
-  tests/test_linked_list.cpp src/umkm.cpp -o test_linked_list
-./test_linked_list
-```
+## Menjalankan tes
 
-Catatan:
-- Jangan pakai `-DNDEBUG` saat build test (tes memakai makro `CHECK` sendiri, bukan `assert`).
-- Binary hasil kompilasi tidak disertakan di repo (lihat `.gitignore`).
-
-## Build & run (tahap 05 — uji sort/search/call stack)
-
-Dari root repo:
+Semua tes memakai makro `CHECK` (bukan `assert`); jangan pakai `-DNDEBUG`.
 
 ```bash
-g++ -std=c++17 -Wall -Wextra -pedantic -fsanitize=address,undefined -g tests/test_sort_search.cpp src/umkm.cpp src/sort_search.cpp src/ranking.cpp -o test_sort_search
+# Integrasi (ranking + input aman)
+g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined \
+  tests/test_integration.cpp src/ranking.cpp src/m1.cpp src/m2.cpp src/scoring.cpp src/umkm.cpp src/sort_search.cpp src/menu.cpp -o test_integration
+./test_integration
+
+# Modul M1 / M2
+g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined \
+  tests/test_m1.cpp src/m1.cpp src/scoring.cpp src/umkm.cpp -o test_m1 && ./test_m1
+g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined \
+  tests/test_m2.cpp src/m2.cpp src/scoring.cpp src/umkm.cpp -o test_m2 && ./test_m2
+
+# Regresi linked list + sort/search
+g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined \
+  tests/test_linked_list.cpp src/umkm.cpp -o test_linked_list && ./test_linked_list
+g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined \
+  tests/test_sort_search.cpp src/umkm.cpp src/sort_search.cpp src/ranking.cpp src/m1.cpp src/m2.cpp src/scoring.cpp -o test_sort_search
 ./test_sort_search
 ```
 
-Catatan: `computeAllScores()` masih STUB (M1/M2/S di tahap 06–08); tes memakai skor manual. Tanpa `std::sort`/`std::find`.
+## Uji end-to-end menu
+
+```bash
+chmod +x tests/e2e_menu.sh
+tests/e2e_menu.sh
+```
+
+Skrip membangun `app`, menjalankan menu dengan input terpipa, memeriksa keluaran dengan `grep`, mencetak PASS/FAIL per langkah, lalu membersihkan `app` dan `data/umkm_saved.csv` sementara.
+
+Catatan:
+- Binary hasil kompilasi tidak disertakan di repo (lihat `.gitignore`).
+- Dilarang `std::sort`/`std::find`/`std::list`/`std::stack` sebagai pengganti implementasi manual.
+- Riwayat/Undo (Stack LIFO) dan penyempurnaan file handling diimplementasikan tahap 09.
