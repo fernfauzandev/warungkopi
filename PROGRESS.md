@@ -1,10 +1,10 @@
 # PROGRESS.md — K13 Pengelolaan Kinerja UMKM
 
 ## Status umum
-- Tahap aktif: 08 selesai (Integrasi menu + ranking) — menunggu instruksi tahap 09
+- Tahap aktif: 09 selesai (Stack LIFO manual + file handling) — menunggu instruksi tahap 10
 - Model/Provider: Big Pickle via OpenCode (satu-satunya yang dipakai)
 - Biaya: $0 (gratis). Tidak ada billing/upgrade.
-- Last update: 2026-12-16
+- Last update: 2026-12-16 (tahap 09)
 
 ## Ringkasan tahap (01–12)
 
@@ -18,7 +18,7 @@
 | 06 | Implementasi M1 (Penjualan) | DONE | `src/m1.h`, `src/m1.cpp`, `tests/test_m1.cpp`, `docs/m1_method.md` dibuat; `docs/design.md` diperbarui. 3 tes (M1 + 2 lama) PASS (ASan+UBSan). `computeAllScores()` tetap stub. |
 | 07 | Implementasi M2 (Keuangan) | DONE | `src/m2.h`, `src/m2.cpp`, `tests/test_m2.cpp`, `docs/m2_method.md`, `src/scoring.h/.cpp` dibuat; `src/m1.*`, `docs/m1_method.md`, `docs/design.md` disesuaikan (normalisasi bersama). 4 tes PASS (ASan+UBSan). `computeAllScores()` tetap stub. |
 | 08 | Integrasi menu + ranking | DONE | `computeAllScores()` nyata (M1+M2, S=0.5M1+0.5M2), menu interaktif + input aman (`src/menu.*`, `src/main.cpp`), ranking + daftar non-VALID, `tests/test_integration.cpp`, `tests/e2e_menu.sh`, README/design diperbarui. 5 tes + E2E PASS (ASan+UBSan). Riwayat/Undo masih pesan tahap 09. |
-| 09 | Stack LIFO manual + file handling | TODO | Belum dikerjakan. |
+| 09 | Stack LIFO manual + file handling | DONE | Stack array LIFO (`history_stack.*`) + integrasi menu 10/11, saveCsv atomik + error, round-trip identik (termasuk INVALID/DATA_INCOMPLETE). Tes stack+regresi+e2e PASS (ASan+UBSan). |
 | 10 | Pengujian | TODO | Belum dikerjakan. |
 | 11 | Validasi & sensitivitas | TODO | Belum dikerjakan. |
 | 12 | Dokumentasi, demo web, audit/publikasi | TODO | Belum dikerjakan. |
@@ -408,3 +408,21 @@ E2E MENU PASSED
 ## Kendala terbuka
 - Dokumen sumber pembagian kelompok & workbook data dictionary tidak tersedia di workspace; perlu disuplai pengguna untuk verifikasi silang formal.
 - 2026-12-16: Limit harian Big Pickle pulih; pekerjaan tahap 04/05 dilanjutkan (tanpa ganti model/provider).
+
+## Log tahap 09
+- Dibaca: `AGENTS.md`, `PROJECT_SPEC.md`, `PROGRESS.md`, `docs/design.md`, `src/umkm.h/.cpp`, `src/menu.h/.cpp`, `09_stack_filehandling.md`.
+- Dibuat: `src/history_stack.h`, `src/history_stack.cpp` (struct `HistoryAction` ADD/EDIT/DELETE + `sebelum/sesudah/posisi`, `HistoryStack` array `MAX_STACK=100`, `initStack/isEmpty/isFull/push/pop/peek/stackSize/displayHistory/undoAction`).
+- Diubah: `src/umkm.h/.cpp` (field `dataOrigin`/`seed` di `Candidate`, load/save menyimpan origin+seed apa adanya, seed tidak-valid => muat gagal transaksional; `saveCsv` atomik: tulis `.tmp` lalu `rename`, cek error buka/tulis/flush/close/rename, hapus `.tmp` saat gagal; `indexOfNodeId`), `src/menu.h/.cpp` (tanda tangan `runMenu`/load menerima `HistoryStack&`; push riwayat saat ADD/EDIT/DELETE sukses, gagal tidak push; menu 10 tampil riwayat LIFO, menu 11 undo pop + balik aksi + `validateAndDerive` ulang; stack dikosongkan hanya saat muat sukses), `src/main.cpp` (buat/init stack), `tests/e2e_menu.sh` (riwayat/undo ADD/EDIT/DELETE, undo kosong, simpan lalu muat, cek ranking peringkat 1 `UMKM002` skor `93.77`, cek tidak ada sisa `.tmp`/`umkm_saved.csv`/binary), `README.md`, `docs/design.md` (3.4/5/7.1), `docs/data_dictionary.md` (origin/seed), `.gitignore` (`test_stack`, `data/*.tmp`), `tests/test_integration.cpp` tidak diubah fungsional.
+- Tes baru: `tests/test_stack.cpp` (stack kosong, push/pop/peek LIFO, penuh 101 push ditolak isi utuh, pop kosong, undo ADD, undo EDIT, undo DELETE head/middle/tail/only, undo berurutan mengembalikan list persis semua field+urutan, stack dikosongkan setelah muat sukses dan tidak berubah setelah muat gagal, saveCsv ke jalur tak bisa ditulis return false+pesan tanpa merusak file lama, round-trip identik termasuk INVALID/DATA_INCOMPLETE dan origin/seed).
+- Perintah & output aktual (dari root repo):
+  - `g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined tests/test_stack.cpp src/history_stack.cpp src/umkm.cpp src/sort_search.cpp src/ranking.cpp src/m1.cpp src/m2.cpp src/scoring.cpp src/menu.cpp -o test_stack && ./test_stack` -> EXIT:0
+    - `[CASE] stack kosong done` ... `[CASE] round-trip save->load identik (termasuk INVALID/DATA_INCOMPLETE) done` / `ALL TESTS PASSED`
+  - `g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined tests/test_integration.cpp src/history_stack.cpp src/umkm.cpp src/sort_search.cpp src/ranking.cpp src/m1.cpp src/m2.cpp src/scoring.cpp src/menu.cpp -o test_integration && ./test_integration` -> EXIT:0 (`ALL TESTS PASSED`)
+  - `g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined tests/test_m1.cpp src/m1.cpp src/scoring.cpp src/umkm.cpp -o test_m1 && ./test_m1` -> EXIT:0 (`ALL TESTS PASSED`)
+  - `g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined tests/test_m2.cpp src/m2.cpp src/scoring.cpp src/umkm.cpp -o test_m2 && ./test_m2` -> EXIT:0 (`ALL TESTS PASSED`)
+  - `g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined tests/test_linked_list.cpp src/umkm.cpp -o test_linked_list && ./test_linked_list` -> EXIT:0 (`ALL TESTS PASSED`)
+  - `g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined tests/test_sort_search.cpp src/umkm.cpp src/sort_search.cpp src/ranking.cpp src/m1.cpp src/m2.cpp src/scoring.cpp -o test_sort_search && ./test_sort_search` -> EXIT:0 (`ALL TESTS PASSED`)
+  - `bash tests/e2e_menu.sh` -> EXIT:0 (`PASS: ranking peringkat 1 UMKM002 skor 93.77`, `PASS: riwayat tampil ADD/EDIT/DELETE`, `PASS: undo DELETE/EDIT/ADD berhasil`, `PASS: undo saat kosong ditolak`, `PASS: simpan ke umkm_saved.csv`, `PASS: muat dari umkm_saved.csv`, `PASS: .tmp tidak tertinggal`, `E2E MENU PASSED`)
+- Hasil: semua tes PASS (ASan+UBSan aktif), binary test dibersihkan. `data/umkm_saved.csv` dan `.tmp` tidak tertinggal.
+- Kendala/keputusan: record tambah manual diberi `dataOrigin="MANUAL"`, `seed=0` dan disimpan/dimuat apa adanya (format CSV tetap 14 kolom). Muat CSV sekarang menyimpan `data_origin`/`seed` dari file (bukan hardcode SYNTHETIC/42). Seed tidak-valid diperlakukan format rusak (muat gagal transaksional, tanpa mengubah data aktif) — konsisten dengan kebijakan format-rusak.
+- FULL STOP: tidak ada. Tidak ada git push / tidak lanjut tahap 10.

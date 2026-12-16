@@ -19,6 +19,8 @@ struct Candidate {
     double skorM1 = 0.0;
     double skorM2 = 0.0;
     double skorAkhir = 0.0;
+    std::string dataOrigin = "MANUAL";
+    int seed = 0;
 };
 
 struct Node {
@@ -54,5 +56,8 @@ void clearList(Node*& head, Node*& tail);
 std::string candidateToCsvRow(const Candidate& c);
 LoadResult loadCsvTransactional(const std::string& path);
 bool saveCsv(Node* head, const std::string& path, std::string& error);
+
+// util posisi (0-based), -1 jika tidak ditemukan
+int indexOfNodeId(Node* head, const std::string& id);
 
 #endif

@@ -24,8 +24,8 @@
 | `marginKeuntungan` | number (2 desimal) | % | terdefinisi jika `pendapatan != 0` | -25.00 .. 51.38 | Turunan: `keuntunganBersih / pendapatan * 100` |
 | `status` | enum string | - | `VALID`/`DATA_INCOMPLETE`/`INVALID` | VALID (30/30) | Status validasi |
 | `catatanStatus` | string | - | kosong atau alasan | kosong (30/30) | Alasan status |
-| `data_origin` | string | - | `SYNTHETIC` | SYNTHETIC (30/30) | Penanda data sintetis |
-| `seed` | integer | - | `42` | 42 (30/30) | Seed generator |
+| `data_origin` | string | - | `SYNTHETIC` atau `MANUAL` (nilai lain tetap dimuat apa adanya) | SYNTHETIC (30/30) pada dataset sumber | Asal data; record tambah manual memakai `MANUAL` |
+| `seed` | integer | - | integer (dataset sumber: `42`; manual: `0`) | 42 (30/30) pada dataset sumber | Seed generator / penanda record manual |
 
 ## Distribusi generator (tools/generate_data.cpp)
 

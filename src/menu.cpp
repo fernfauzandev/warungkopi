@@ -1,4 +1,5 @@
 #include "menu.h"
+#include "history_stack.h"
 #include "ranking.h"
 #include "sort_search.h"
 
@@ -83,24 +84,26 @@ bool fileExists(const std::string& path) {
     return f.good();
 }
 
-bool loadDataFromPath(Node*& head, Node*& tail, const std::string& path, std::string& message) {
+bool loadDataFromPath(Node*& head, Node*& tail, HistoryStack& history,
+                      const std::string& path, std::string& message) {
     LoadResult r = loadCsvTransactional(path);
     if (!r.ok) {
-        message = "Muat gagal: " + r.errorMessage; // data aktif tidak disentuh
+        message = "Muat gagal: " + r.errorMessage; // data aktif & stack tidak disentuh
         return false;
     }
     clearList(head, tail); // replace-after-success
     head = r.head;
     tail = r.tail;
+    initStack(history); // stack dikosongkan setiap muat sukses
     message = "Muat berhasil: " + std::to_string(r.count) + " record dari " + path;
     return true;
 }
 
-bool loadDataAuto(Node*& head, Node*& tail, std::string& message) {
+bool loadDataAuto(Node*& head, Node*& tail, HistoryStack& history, std::string& message) {
     if (fileExists("data/umkm_saved.csv")) {
-        return loadDataFromPath(head, tail, "data/umkm_saved.csv", message);
+        return loadDataFromPath(head, tail, history, "data/umkm_saved.csv", message);
     }
-    return loadDataFromPath(head, tail, "data/dataset_synthetic.csv", message);
+    return loadDataFromPath(head, tail, history, "data/dataset_synthetic.csv", message);
 }
 
 void showMenu(std::ostream& out) {
@@ -141,8 +144,12 @@ static bool readCandidateFields(std::istream& in, std::ostream& out, bool askId,
             return false;
         }
         c.id = id;
+        c.dataOrigin = "MANUAL";
+        c.seed = 0;
     } else {
         c.id = result.id;
+        c.dataOrigin = result.dataOrigin.empty() ? "MANUAL" : result.dataOrigin;
+        c.seed = result.seed;
     }
 
     out << "Nama usaha: ";
@@ -249,7 +256,14 @@ static void showScoreTable(std::ostream& out, Node* head) {
     out << std::defaultfloat;
 }
 
-void runMenu(Node*& head, Node*& tail, std::istream& in, std::ostream& out) {
+static void pushHistoryOrWarn(HistoryStack& history, const HistoryAction& action, std::ostream& out) {
+    std::string err;
+    if (!push(history, action, err)) {
+        out << "Peringatan: " << err << "\n";
+    }
+}
+
+void runMenu(Node*& head, Node*& tail, HistoryStack& history, std::istream& in, std::ostream& out) {
     bool loop = true;
     while (loop) {
         showMenu(out);
@@ -267,13 +281,13 @@ void runMenu(Node*& head, Node*& tail, std::istream& in, std::ostream& out) {
         switch (choice) {
         case 1: {
             std::string msg;
-            loadDataAuto(head, tail, msg);
+            loadDataAuto(head, tail, history, msg);
             out << msg << "\n";
             break;
         }
         case 2: {
             std::string msg;
-            loadDataFromPath(head, tail, "data/dataset_synthetic.csv", msg);
+            loadDataFromPath(head, tail, history, "data/dataset_synthetic.csv", msg);
             out << msg << "\n";
             break;
         }
@@ -285,8 +299,17 @@ void runMenu(Node*& head, Node*& tail, std::istream& in, std::ostream& out) {
             Candidate c;
             if (!readCandidateFields(in, out, true, c)) break;
             std::string error;
-            if (insertNode(head, tail, c, error)) out << "Data berhasil ditambah.\n";
-            else out << "Gagal menambah: " << error << "\n";
+            if (insertNode(head, tail, c, error)) {
+                Node* inserted = findNodeById(head, c.id);
+                HistoryAction a;
+                a.jenis = ActionType::ADD;
+                a.sesudah = (inserted != nullptr) ? inserted->data : c;
+                a.posisi = indexOfNodeId(head, c.id);
+                pushHistoryOrWarn(history, a, out);
+                out << "Data berhasil ditambah.\n";
+            } else {
+                out << "Gagal menambah: " << error << "\n";
+            }
             break;
         }
         case 5: {
@@ -303,11 +326,22 @@ void runMenu(Node*& head, Node*& tail, std::istream& in, std::ostream& out) {
                 out << "Data tidak ditemukan: " << id << "\n";
                 break;
             }
+            Candidate before = node->data;
             Candidate updated = node->data;
             if (!readCandidateFields(in, out, false, updated)) break;
             std::string error;
-            if (updateNodeById(head, id, updated, error)) out << "Data berhasil diubah.\n";
-            else out << "Gagal mengubah: " << error << "\n";
+            if (updateNodeById(head, id, updated, error)) {
+                Node* afterNode = findNodeById(head, id);
+                HistoryAction a;
+                a.jenis = ActionType::EDIT;
+                a.sebelum = before;
+                a.sesudah = (afterNode != nullptr) ? afterNode->data : updated;
+                a.posisi = indexOfNodeId(head, id);
+                pushHistoryOrWarn(history, a, out);
+                out << "Data berhasil diubah.\n";
+            } else {
+                out << "Gagal mengubah: " << error << "\n";
+            }
             break;
         }
         case 6: {
@@ -319,9 +353,22 @@ void runMenu(Node*& head, Node*& tail, std::istream& in, std::ostream& out) {
                 out << "ID kosong. Aksi dibatalkan.\n";
                 break;
             }
+            Node* target = linearSearchById(head, id); // Linear Search manual
+            if (target == nullptr) {
+                out << "Data tidak ditemukan: " << id << "\n";
+                break;
+            }
+            HistoryAction a;
+            a.jenis = ActionType::DELETE;
+            a.sebelum = target->data;
+            a.posisi = indexOfNodeId(head, id);
             std::string error;
-            if (deleteNodeById(head, tail, id, error)) out << "Data berhasil dihapus.\n";
-            else out << "Gagal menghapus: " << error << "\n";
+            if (deleteNodeById(head, tail, id, error)) {
+                pushHistoryOrWarn(history, a, out);
+                out << "Data berhasil dihapus.\n";
+            } else {
+                out << "Gagal menghapus: " << error << "\n";
+            }
             break;
         }
         case 7: {
@@ -364,11 +411,29 @@ void runMenu(Node*& head, Node*& tail, std::istream& in, std::ostream& out) {
             showRanking(head); // Call Stack: runMenu -> showRanking -> buildRanking -> computeAllScores
             break;
         case 10:
-            out << "Riwayat aksi belum tersedia, diimplementasikan di tahap 09.\n";
+            displayHistory(history, out);
             break;
-        case 11:
-            out << "Undo belum tersedia, diimplementasikan di tahap 09.\n";
+        case 11: {
+            HistoryAction action;
+            std::string error;
+            if (!pop(history, action, error)) {
+                out << error << "\n";
+                break;
+            }
+            std::string undoError;
+            if (undoAction(head, tail, action, undoError)) {
+                out << "Undo berhasil: " << actionTypeName(action.jenis) << " dibatalkan.\n";
+            } else {
+                // Kembalikan aksi ke stack agar riwayat tidak hilang saat undo gagal.
+                std::string pushErr;
+                if (!push(history, action, pushErr)) {
+                    out << "Undo gagal: " << undoError << " (dan riwayat tidak bisa dikembalikan: " << pushErr << ")\n";
+                } else {
+                    out << "Undo gagal: " << undoError << "\n";
+                }
+            }
             break;
+        }
         case 12: {
             std::string error;
             if (saveCsv(head, "data/umkm_saved.csv", error)) {

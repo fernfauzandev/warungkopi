@@ -1,3 +1,4 @@
+#include "history_stack.h"
 #include "menu.h"
 #include "umkm.h"
 
@@ -6,12 +7,14 @@
 int main() {
     Node* head = nullptr;
     Node* tail = nullptr;
+    HistoryStack history;
+    initStack(history);
 
     std::string message;
-    loadDataAuto(head, tail, message); // prioritas saved, fallback dataset sintetis
+    loadDataAuto(head, tail, history, message); // prioritas saved, fallback dataset sintetis
     std::cout << message << "\n";
 
-    runMenu(head, tail); // main -> runMenu -> showRanking -> buildRanking -> computeAllScores
+    runMenu(head, tail, history); // main -> runMenu -> showRanking -> buildRanking -> computeAllScores
 
     clearList(head, tail);
     return 0;

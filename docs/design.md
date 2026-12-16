@@ -91,29 +91,32 @@ struct Node {
 - **Passing pointer/reference:** fungsi dapat menerima `Node*`/`Node*&` (untuk ubah head) atau `Candidate*`/`Candidate&` untuk operasi tanpa salin berlebihan.
 - **Swap saat sort:** swap isi `Candidate` (data) antar node, atau swap pointer sesuai desain; harus aman dan terdokumentasi.
 
-### 3.4 Stack LIFO manual (riwayat aksi)
+### 3.4 Stack LIFO manual (riwayat aksi) — implementasi tahap 09
 ```text
 const int MAX_STACK = 100;
 
-struct Action {
-    string jenis;       // "ADD" | "EDIT" | "DELETE"
-    Candidate snapshot; // snapshot data terkait untuk undo
+enum class ActionType { ADD, EDIT, DELETE };
+
+struct HistoryAction {
+    ActionType jenis;   // ADD | EDIT | DELETE
+    Candidate sebelum;  // snapshot sebelum (dipakai EDIT/DELETE)
+    Candidate sesudah;  // snapshot sesudah (dipakai ADD/EDIT)
+    int posisi;         // indeks node (0-based) saat aksi
 };
 
-struct Stack {
-    Action items[MAX_STACK];
+struct HistoryStack {
+    HistoryAction data[MAX_STACK]; // array manual
     int top; // -1 jika kosong
 };
 ```
-- `push`: tambah di `top+1` (tolak jika penuh).
-- `pop`: ambil dari `top`, lalu `top--` (tolak jika kosong).
-- `peek`: baca `top` tanpa menghapus.
-- `isEmpty`/`isFull`: cek kondisi batas.
-- **Arti undo:**
-  - `ADD`: undo menghapus kembali record yang baru ditambahkan (berdasarkan snapshot/id).
-  - `EDIT`: undo mengembalikan field record ke snapshot sebelum diedit.
-  - `DELETE`: undo menambahkan kembali record dari snapshot.
-- Implementasi manual (bukan `std::stack`). Batas kapasitas `MAX_STACK = 100` harus ditangani.
+- `initStack`, `isEmpty`, `isFull`, `push`, `pop`, `peek`, `size` (`stackSize`), `displayHistory` (tampil dari atas ke bawah/LIFO).
+- `push` saat penuh: **ditolak** dengan pesan jelas (aksi CRUD yang sudah berhasil tetap berhasil, tapi tidak dicatat). `pop/peek` saat kosong: pesan jelas.
+- **Undo (pop lalu balik aksi):**
+  - `ADD`: hapus record yang ditambahkan (berdasarkan ID snapshot sesudah).
+  - `EDIT`: kembalikan field record ke snapshot `sebelum` (`validateAndDerive` dipanggil ulang).
+  - `DELETE`: sisipkan kembali snapshot `sebelum` pada `posisi` semula; jika posisi > panjang list, sisip di akhir.
+- Stack **dikosongkan (`initStack`) setiap muat CSV yang sukses** (replace-after-success); muat gagal tidak mengubah stack/data aktif.
+- Implementasi manual di `src/history_stack.h/.cpp` (bukan `std::stack`/`std::vector` sebagai stack).
 
 ## 4. Menu aplikasi (rencana)
 
@@ -134,14 +137,14 @@ struct Stack {
 0. Keluar
 ```
 
-Catatan: urutan/label menu dapat disesuaikan saat implementasi, tetapi fungsi inti (muat/fallback, muat ulang sumber, CRUD, cari, hitung, ranking, stack, simpan/muat) wajib ada.
+Catatan: urutan/label menu dapat disesuaikan saat implementasi, tetapi fungsi inti (muat/fallback, muat ulang sumber, CRUD, cari, hitung, ranking, stack, simpan/muat) wajib ada. Status tahap 09: menu 10 (Riwayat) dan 11 (Undo) sudah berperilaku nyata (stack LIFO manual).
 
 ## 5. Validasi & error handling
 
 | Kasus | Penanganan |
 |---|---|
 | File CSV tidak ditemukan | Coba fallback sesuai aturan. Jika keduanya tidak ada: tampilkan pesan error, jangan crash; tawarkan kembali ke menu. |
-| Baris CSV format rusak (jumlah kolom salah / teks pada kolom angka / nilai non-finite `nan`/`inf` / overflow numerik / ID kosong / ID duplikat dalam file) | Muat **gagal** dengan laporan nomor baris; tidak ada record parsial; data aktif tidak berubah (muat transaksional ke struktur sementara, baru ganti jika semua baris valid format). |
+| Baris CSV format rusak (jumlah kolom salah / teks pada kolom angka / nilai non-finite `nan`/`inf` / overflow numerik / ID kosong / ID duplikat dalam file / seed tidak valid) | Muat **gagal** dengan laporan nomor baris; tidak ada record parsial; data aktif tidak berubah (muat transaksional ke struktur sementara, baru ganti jika semua baris valid format). |
 | Record berformat benar tapi bernilai tidak sah | Record tetap dimuat ke list dengan status `INVALID` atau `DATA_INCOMPLETE` (sesuai kasus) + catatan; bukan kegagalan muat. |
 | Field wajib kosong | Set `DATA_INCOMPLETE`, catatan field mana kosong. |
 | Nilai non-numerik / non-finite (`nan`,`inf`) / overflow pada field numerik | **Muat CSV:** format rusak -> muat gagal dengan laporan nomor baris, tanpa record parsial, data aktif tidak berubah. **Input manual:** tolak/minta ulang (tidak disimpan sebagai record); guard `isfinite` di validasi menandai INVALID jika lolos input. |
@@ -159,7 +162,8 @@ Catatan: urutan/label menu dapat disesuaikan saat implementasi, tetapi fungsi in
 | Stack penuh saat push | Pesan "riwayat penuh" (aksi CRUD dibatalkan atau tetap dilakukan tanpa bisa di-undo; keputusan final didokumentasikan saat implementasi; default aman: batalkan aksi yang butuh undo). |
 | List kosong saat tampil/ranking | Pesan "data kosong". |
 | Pembagian nol umum | Selalu dicek sebelum operasi bagi. |
-| Menu Muat / Muat ulang | Kosongkan/free list aktif lama lebih dulu, lalu ganti dengan list hasil muat. Pengosongan dilakukan setelah muat sementara terbukti sukses (pola replace-after-success) sehingga data aktif tidak berubah saat muat gagal. **Setelah list aktif berhasil diganti, stack riwayat dikosongkan (`initStack`)** karena snapshot undo mengacu ke data lama. |
+| Menu Muat / Muat ulang | Kosongkan/free list aktif lama lebih dulu, lalu ganti dengan list hasil muat. Pengosongan dilakukan setelah muat sementara terbukti sukses (pola replace-after-success) sehingga data aktif tidak berubah saat muat gagal. **Setelah list aktif berhasil diganti, stack riwayat dikosongkan (`initStack`)** karena snapshot undo mengacu ke data lama. Muat gagal: stack/data aktif tidak diubah. |
+| Simpan CSV | Tulis atomik ke `<path>.tmp` lalu `rename` ke tujuan. Gagal buka/tulis/flush/close/rename => return false + pesan; file tujuan lama tetap utuh; `.tmp` dibersihkan. |
 
 ## 6. Aturan ranking
 - Hanya record `VALID` yang dihitung skor dan masuk ranking.
@@ -177,15 +181,16 @@ Catatan: urutan/label menu dapat disesuaikan saat implementasi, tetapi fungsi in
 
 ### 7.1 Alur utama
 ```text
-// Implementasi nyata tahap 08 (stack riwayat/undo masuk tahap 09).
+// Implementasi nyata tahap 08/09 (menu + stack riwayat/undo + file handling).
 FUNCTION main():
     head <- NULL; tail <- NULL
-    CALL loadDataAuto(head, tail)    // prioritas umkm_saved.csv, fallback dataset_synthetic.csv
-    CALL runMenu(head, tail)
+    initStack(history)
+    CALL loadDataAuto(head, tail, history)    // prioritas umkm_saved.csv, fallback dataset_synthetic.csv
+    CALL runMenu(head, tail, history)
     CALL clearList(head, tail)
 END FUNCTION
 
-FUNCTION runMenu(head, tail):
+FUNCTION runMenu(head, tail, history):
     loop <- true
     WHILE loop = true DO
         CALL showMenu()
@@ -193,18 +198,18 @@ FUNCTION runMenu(head, tail):
         IF EOF THEN print "EOF terdeteksi. Keluar dari menu."; BREAK
         IF pilihan tidak valid THEN print "Pilihan tidak valid. Masukkan angka 0..12."; CONTINUE
         SWITCH choice
-            CASE 1: CALL loadDataAuto(head, tail)        // replace-after-success
-            CASE 2: CALL loadDataFromPath(head, tail, "data/dataset_synthetic.csv")
+            CASE 1: CALL loadDataAuto(head, tail, history)        // replace-after-success; initStack bila sukses
+            CASE 2: CALL loadDataFromPath(head, tail, history, "data/dataset_synthetic.csv")
             CASE 3: IF head = NULL THEN print "Data kosong." ELSE CALL displayList(head)
-            CASE 4: CALL readCandidateFields() + insertNode(head, tail)
-            CASE 5: linearSearchById() + readCandidateFields() + updateNodeById()
-            CASE 6: CALL deleteNodeById(head, tail)
+            CASE 4: baca field; insertNode(); JIKA sukses: push(ADD, sesudah, posisi)
+            CASE 5: cari ID; baca field; updateNodeById(); JIKA sukses: push(EDIT, sebelum, sesudah, posisi)
+            CASE 6: cari ID; simpan snapshot+posisi; deleteNodeById(); JIKA sukses: push(DELETE, sebelum, posisi)
             CASE 7: CALL linearSearchById() / linearSearchByNama()
             CASE 8: CALL computeAllScores(head, note) + tampil tabel M1/M2/S
             CASE 9: CALL showRanking(head)
-            CASE 10: print "Riwayat aksi belum tersedia, diimplementasikan di tahap 09"
-            CASE 11: print "Undo belum tersedia, diimplementasikan di tahap 09"
-            CASE 12: CALL saveCsv(head, "data/umkm_saved.csv")
+            CASE 10: CALL displayHistory(history)   // LIFO, terbaru dulu
+            CASE 11: pop(history) -> undoAction()    // ADD:hapus; EDIT:restore sebelum; DELETE:sisip posisi
+            CASE 12: CALL saveCsv(head, "data/umkm_saved.csv") // atomik .tmp -> rename
             CASE 0: print "Keluar dari aplikasi."; loop <- false
         END SWITCH
     END WHILE

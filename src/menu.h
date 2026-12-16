@@ -1,6 +1,7 @@
 #ifndef MENU_H
 #define MENU_H
 
+#include "history_stack.h"
 #include "umkm.h"
 
 #include <iostream>
@@ -23,13 +24,15 @@ ReadStatus readIntValue(std::istream& in, int& out);
 bool fileExists(const std::string& path);
 
 // Muat dengan replace-after-success: data aktif tidak berubah jika muat gagal.
-bool loadDataFromPath(Node*& head, Node*& tail, const std::string& path, std::string& message);
+// Stack dikosongkan HANYA jika muat sukses (list aktif diganti).
+bool loadDataFromPath(Node*& head, Node*& tail, HistoryStack& history,
+                      const std::string& path, std::string& message);
 // Prioritas data/umkm_saved.csv, fallback data/dataset_synthetic.csv.
-bool loadDataAuto(Node*& head, Node*& tail, std::string& message);
+bool loadDataAuto(Node*& head, Node*& tail, HistoryStack& history, std::string& message);
 
 void showMenu(std::ostream& out);
 // Rantai nyata: main -> runMenu -> showRanking -> buildRanking -> computeAllScores.
-void runMenu(Node*& head, Node*& tail,
+void runMenu(Node*& head, Node*& tail, HistoryStack& history,
              std::istream& in = std::cin, std::ostream& out = std::cout);
 
 #endif

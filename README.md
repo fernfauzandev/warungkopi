@@ -38,8 +38,13 @@ Semua tes memakai makro `CHECK` (bukan `assert`); jangan pakai `-DNDEBUG`.
 ```bash
 # Integrasi (ranking + input aman)
 g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined \
-  tests/test_integration.cpp src/ranking.cpp src/m1.cpp src/m2.cpp src/scoring.cpp src/umkm.cpp src/sort_search.cpp src/menu.cpp -o test_integration
+  tests/test_integration.cpp src/history_stack.cpp src/ranking.cpp src/m1.cpp src/m2.cpp src/scoring.cpp src/umkm.cpp src/sort_search.cpp src/menu.cpp -o test_integration
 ./test_integration
+
+# Stack LIFO + undo + file handling
+g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined \
+  tests/test_stack.cpp src/history_stack.cpp src/umkm.cpp src/sort_search.cpp src/ranking.cpp src/m1.cpp src/m2.cpp src/scoring.cpp src/menu.cpp -o test_stack
+./test_stack
 
 # Modul M1 / M2
 g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined \
@@ -67,4 +72,5 @@ Skrip membangun `app`, menjalankan menu dengan input terpipa, memeriksa keluaran
 Catatan:
 - Binary hasil kompilasi tidak disertakan di repo (lihat `.gitignore`).
 - Dilarang `std::sort`/`std::find`/`std::list`/`std::stack` sebagai pengganti implementasi manual.
-- Riwayat/Undo (Stack LIFO) dan penyempurnaan file handling diimplementasikan tahap 09.
+- Simpan CSV bersifat atomik (`data/umkm_saved.csv.tmp` lalu rename) dan memeriksa error tulis; `.tmp` diabaikan git.
+- Riwayat aksi memakai Stack LIFO manual (array, maks 100). Stack dikosongkan saat muat sukses; muat gagal tidak mengubah stack/data aktif.

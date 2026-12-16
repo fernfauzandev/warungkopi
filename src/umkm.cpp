@@ -222,6 +222,17 @@ int countNodes(Node* head) {
     return n;
 }
 
+int indexOfNodeId(Node* head, const std::string& id) {
+    int idx = 0;
+    Node* cur = head;
+    while (cur != nullptr) {
+        if (cur->data.id == id) return idx;
+        ++idx;
+        cur = cur->next;
+    }
+    return -1;
+}
+
 void displayList(Node* head) {
     std::cout << std::left << std::setw(9) << "ID" << std::setw(16) << "Nama"
               << std::right << std::setw(10) << "Jual" << std::setw(10) << "Tumbuh%"
@@ -280,6 +291,7 @@ static std::string formatNumber(double v) {
 }
 
 std::string candidateToCsvRow(const Candidate& c) {
+    std::string origin = c.dataOrigin.empty() ? "MANUAL" : c.dataOrigin;
     std::ostringstream oss;
     oss << c.id << ',' << c.namaUsaha << ','
         << formatNumber(c.jumlahPenjualan) << ','
@@ -291,7 +303,7 @@ std::string candidateToCsvRow(const Candidate& c) {
         << formatNumber(c.efisiensiBiaya) << ','
         << formatNumber(c.marginKeuntungan) << ','
         << c.status << ',' << c.catatanStatus << ','
-        << "SYNTHETIC" << ',' << "42";
+        << origin << ',' << c.seed;
     return oss.str();
 }
 
@@ -348,7 +360,20 @@ LoadResult loadCsvTransactional(const std::string& path) {
         p = parseDoubleField(cols[9], d); if (p == ParseNum::BAD) formatBad = true; else if (p == ParseNum::EMPTY) { hasEmptyNumeric = true; d = 0.0; } c.marginKeuntungan = d;
         c.status = trim(cols[10]);
         c.catatanStatus = trim(cols[11]);
-        // cols[12]=data_origin, cols[13]=seed (tidak disimpan di struct)
+        c.dataOrigin = trim(cols[12]);
+        if (c.dataOrigin.empty()) c.dataOrigin = "MANUAL";
+        {
+            int seedVal = 0;
+            ParseNum pSeed = parseIntField(cols[13], seedVal);
+            if (pSeed == ParseNum::BAD) {
+                res.errorMessage = "Format rusak (seed tidak valid) pada baris " + std::to_string(lineNo);
+                res.errorLine = lineNo;
+                clearList(res.head, res.tail);
+                res.count = 0;
+                return res;
+            }
+            c.seed = (pSeed == ParseNum::EMPTY) ? 0 : seedVal;
+        }
         if (formatBad || c.id.empty() || !isValidIdChars(c.id)) {
             res.errorMessage = "Format rusak (kolom angka/ID tidak valid) pada baris " + std::to_string(lineNo);
             res.errorLine = lineNo;
@@ -386,18 +411,52 @@ LoadResult loadCsvTransactional(const std::string& path) {
 }
 
 bool saveCsv(Node* head, const std::string& path, std::string& error) {
-    std::ofstream out(path);
-    if (!out) {
-        error = "Gagal membuka file untuk tulis: " + path;
+    const std::string tmpPath = path + ".tmp";
+    {
+        std::ofstream out(tmpPath);
+        if (!out) {
+            error = "Gagal membuka file sementara untuk tulis: " + tmpPath;
+            return false;
+        }
+        out << "id,namaUsaha,jumlahPenjualan,pertumbuhanPenjualan,frekuensiTransaksi,"
+               "pendapatan,totalBiaya,keuntunganBersih,efisiensiBiaya,marginKeuntungan,"
+               "status,catatanStatus,data_origin,seed\n";
+        if (!out.good()) {
+            error = "Gagal menulis header ke file sementara: " + tmpPath;
+            out.close();
+            std::remove(tmpPath.c_str());
+            return false;
+        }
+        Node* cur = head;
+        while (cur != nullptr) {
+            out << candidateToCsvRow(cur->data) << "\n";
+            if (!out.good()) {
+                error = "Gagal menulis data ke file sementara: " + tmpPath;
+                out.close();
+                std::remove(tmpPath.c_str());
+                return false;
+            }
+            cur = cur->next;
+        }
+        out.flush();
+        if (!out.good()) {
+            error = "Gagal flush file sementara: " + tmpPath;
+            out.close();
+            std::remove(tmpPath.c_str());
+            return false;
+        }
+        out.close();
+        if (out.fail()) {
+            error = "Gagal menutup file sementara: " + tmpPath;
+            std::remove(tmpPath.c_str());
+            return false;
+        }
+    }
+    if (std::rename(tmpPath.c_str(), path.c_str()) != 0) {
+        error = "Gagal mengganti file tujuan (rename): " + path;
+        std::remove(tmpPath.c_str());
         return false;
     }
-    out << "id,namaUsaha,jumlahPenjualan,pertumbuhanPenjualan,frekuensiTransaksi,"
-           "pendapatan,totalBiaya,keuntunganBersih,efisiensiBiaya,marginKeuntungan,"
-           "status,catatanStatus,data_origin,seed\n";
-    Node* cur = head;
-    while (cur != nullptr) {
-        out << candidateToCsvRow(cur->data) << "\n";
-        cur = cur->next;
-    }
+    error.clear();
     return true;
 }

@@ -26,3 +26,11 @@ test_m2
 test_m2.exe
 test_integration
 test_integration.exe
+
+# test binaries
+test_stack
+test_stack.exe
+
+# temp save files
+/data/*.tmp
+/data/*_saved.csv.tmp
