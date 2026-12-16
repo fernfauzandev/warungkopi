@@ -30,6 +30,7 @@
 - **FULL STOP:** terjadi pada 2026-12-15 dan 2026-12-16 (Big Pickle "Free usage exceeded" / batas pesan gratis harian, di dua akun GitHub). Tidak ada subscribe/billing, tidak ada ganti model. Pekerjaan dilanjutkan setelah limit pulih. Pindah akun GitHub atas izin dosen (grup kelas). OpenCode diperbarui ke v2 lewat `opencode upgrade --major`.
 - **Catatan:** pada 2026-12-16 sempat terkirim satu prompt dengan model terpilih bukan Big Pickle (via GitHub Copilot); ditolak oleh layanan (Forbidden), tidak ada file yang berubah. Prompt dikirim ulang dengan Big Pickle.
 - **Publikasi:** belum diminta; belum ada persetujuan publikasi. Status: `PUBLISH_BLOCKED` (belum ada izin eksplisit seluruh anggota).
+- 2026-12-16 malam: FULL STOP, limit harian Big Pickle habis saat akan memulai tahap 09. Tidak ada perubahan file. Lanjut setelah limit pulih.
 
 ## Log tahap 01
 - Dibaca: `00_README.md`, `01_analisis_spesifikasi.md`, `README.md` (cek keberadaan sumber).
