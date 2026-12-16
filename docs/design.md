@@ -275,6 +275,7 @@ END FUNCTION
 ```
 
 ### 7.4 Hitung skor (min-max BENEFIT)
+Implementasi tahap 06: `normalizeBenefit()` dan `computeM1Scores()` berada di `src/m1.h`/`src/m1.cpp` (modul M1 mandiri). `computeM1Scores()` hanya mengisi `skorM1` record VALID; `computeAllScores()` di `src/ranking.cpp` masih stub sampai tahap 07/08. Rincian: `docs/m1_method.md`.
 ```text
 FUNCTION normalizeBenefit(x, minVal, maxVal) RETURNS double:
     IF maxVal == minVal THEN RETURN 50.0
@@ -544,7 +545,7 @@ main()
       -> buildRanking(head, note)
         -> computeAllScores(head, note)   // stub tahap 05
 ```
-Catatan: `buildRanking()` juga memanggil `selectionSortRanking(arr)`. `normalizeBenefit(x, minVal, maxVal)` mulai masuk ke dalam `computeAllScores()` pada tahap 06.
+Catatan: `buildRanking()` juga memanggil `selectionSortRanking(arr)`. Tahap 06 mengimplementasikan `normalizeBenefit()` dan `computeM1Scores()` di `src/m1.*`; penyambungannya ke `computeAllScores()` ditunda sampai tahap 07/08 (fungsi itu masih stub).
 
 Urutan masuk (push ke call stack): `main` masuk pertama, lalu memanggil `runMenu`; `runMenu` memanggil `showRanking`; `showRanking` memanggil `buildRanking`; `buildRanking` memanggil `computeAllScores` (dan setelah return memanggil `selectionSortRanking`).
 
