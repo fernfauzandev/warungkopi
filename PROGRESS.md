@@ -27,7 +27,8 @@
 - **Sumber yang tersedia:** `00_README.md`, `01_analisis_spesifikasi.md` s.d. `12_dokumentasi_demo_audit.md` (prompt pack), `PROJECT_SPEC.md`, `AGENTS.md`. Tidak ada file workbook data dictionary (.xlsx/.csv) maupun dokumen pembagian kelompok terpisah di workspace.
 - **Tindakan:** Spesifikasi K13 (modul, indikator, bobot, formula, catatan domain) disalin apa adanya dari `01_analisis_spesifikasi.md`. Tidak ada pengubahan bobot/formula.
 - **Revisi PROJECT_SPEC.md setelah review (sebelum tahap 02):** (1) field M2 diperjelas: `pendapatan` & `totalBiaya` sebagai field sumber; `keuntunganBersih/efisiensiBiaya/marginKeuntungan` dihitung; `totalBiaya==0` atau `pendapatan==0` => `INVALID`+catatan; (2) tie-break ranking ditetapkan (S desc, M1 desc, ID asc); (3) struktur data diperjelas ke singly linked list (`head`, `next`, tanpa `prev`) dengan `struct Candidate` dan `struct Node`; (4) pemisahan file: `data/dataset_synthetic.csv` sumber read-only (dari `tools/generate_data.cpp`), Simpan ke `data/umkm_saved.csv`, Muat prioritas `umkm_saved.csv` lalu fallback `dataset_synthetic.csv`; (5) typo "diarang"->"dikarang". 
-- **FULL STOP:** tidak terjadi.
+- **FULL STOP:** terjadi pada 2026-12-15 dan 2026-12-16 (Big Pickle "Free usage exceeded" / batas pesan gratis harian, di dua akun GitHub). Tidak ada subscribe/billing, tidak ada ganti model. Pekerjaan dilanjutkan setelah limit pulih. Pindah akun GitHub atas izin dosen (grup kelas). OpenCode diperbarui ke v2 lewat `opencode upgrade --major`.
+- **Catatan:** pada 2026-12-16 sempat terkirim satu prompt dengan model terpilih bukan Big Pickle (via GitHub Copilot); ditolak oleh layanan (Forbidden), tidak ada file yang berubah. Prompt dikirim ulang dengan Big Pickle.
 - **Publikasi:** belum diminta; belum ada persetujuan publikasi. Status: `PUBLISH_BLOCKED` (belum ada izin eksplisit seluruh anggota).
 
 ## Log tahap 01
