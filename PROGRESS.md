@@ -31,6 +31,7 @@
 - **Catatan:** pada 2026-12-16 sempat terkirim satu prompt dengan model terpilih bukan Big Pickle (via GitHub Copilot); ditolak oleh layanan (Forbidden), tidak ada file yang berubah. Prompt dikirim ulang dengan Big Pickle.
 - **Publikasi:** belum diminta; belum ada persetujuan publikasi. Status: `PUBLISH_BLOCKED` (belum ada izin eksplisit seluruh anggota).
 - 2026-12-16 malam: FULL STOP, limit harian Big Pickle habis saat akan memulai tahap 09. Tidak ada perubahan file. Lanjut setelah limit pulih. Pindah ke akun GitHub kedua (daminko-aleph) atas izin dosen di grup kelas, karena limit Big Pickle akun pertama habis.
+- 2026-12-16 malam: akun kedua (daminko-aleph) juga kena limit harian Big Pickle saat akan memulai tahap 09. FULL STOP, tidak ada perubahan file. Menunggu pemulihan limit (sekitar 1 jam, dugaan ~22:30 WIB).
 
 ## Log tahap 01
 - Dibaca: `00_README.md`, `01_analisis_spesifikasi.md`, `README.md` (cek keberadaan sumber).
