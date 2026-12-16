@@ -1,7 +1,7 @@
 # PROGRESS.md — K13 Pengelolaan Kinerja UMKM
 
 ## Status umum
-- Tahap aktif: 06 selesai (Implementasi M1/Penjualan) — menunggu instruksi tahap 07
+- Tahap aktif: 07 selesai (Implementasi M2/Keuangan) — menunggu instruksi tahap 08
 - Model/Provider: Big Pickle via OpenCode (satu-satunya yang dipakai)
 - Biaya: $0 (gratis). Tidak ada billing/upgrade.
 - Last update: 2026-12-16
@@ -16,7 +16,7 @@
 | 04 | Pointer + Linked List manual + CRUD | DONE | `src/umkm.h`, `src/umkm.cpp`, `tests/test_linked_list.cpp`, `data/test_fixtures/*`, `docs/linked_list_notes.md`, `README.md` (build cmd) dibuat. Compile+run test PASS (ASan+UBSan). Revisi ID-spasi: PASS. |
 | 05 | Sort + Search manual + Call Stack | DONE | `src/sort_search.*`, `src/ranking.*`, `tests/test_sort_search.cpp`, `docs/algorithm_notes.md`. 2 tes (linked_list + sort_search) PASS (ASan+UBSan). |
 | 06 | Implementasi M1 (Penjualan) | DONE | `src/m1.h`, `src/m1.cpp`, `tests/test_m1.cpp`, `docs/m1_method.md` dibuat; `docs/design.md` diperbarui. 3 tes (M1 + 2 lama) PASS (ASan+UBSan). `computeAllScores()` tetap stub. |
-| 07 | Implementasi M2 (Keuangan) | TODO | Belum dikerjakan. |
+| 07 | Implementasi M2 (Keuangan) | DONE | `src/m2.h`, `src/m2.cpp`, `tests/test_m2.cpp`, `docs/m2_method.md`, `src/scoring.h/.cpp` dibuat; `src/m1.*`, `docs/m1_method.md`, `docs/design.md` disesuaikan (normalisasi bersama). 4 tes PASS (ASan+UBSan). `computeAllScores()` tetap stub. |
 | 08 | Integrasi menu + ranking | TODO | Belum dikerjakan. |
 | 09 | Stack LIFO manual + file handling | TODO | Belum dikerjakan. |
 | 10 | Pengujian | TODO | Belum dikerjakan. |
@@ -197,6 +197,91 @@ ALL TESTS PASSED
 - Hasil: ketiga tes PASS (exit 0), ASan+UBSan aktif, tanpa warning kompilasi. Binary `test_m1`, `test_linked_list`, `test_sort_search` dihapus setelah run.
 - Bukti dataset: ekstrem seed 42 (jual UMKM001=20 / UMKM002=500, tumbuh UMKM028=-22.04 / UMKM002=35, freq UMKM001=5 / UMKM019=121) cocok; semua `skorM1` VALID dalam 0..100 dan sama dengan hitung ulang independen (toleransi 1e-9).
 - Belum selesai / tidak dikerjakan: M2, `S`, ranking aktual, integrasi menu (tahap 07/08). Tidak ada git push.
+
+## Log tahap 07
+- Dibaca: `AGENTS.md`, `PROJECT_SPEC.md`, `PROGRESS.md`, `docs/design.md` (2.2, 7.3, 7.4, 9), `docs/m1_method.md`, `src/umkm.h`, `src/m1.h`, `src/m1.cpp`, `07_implementasi_m2.md`.
+- Dibuat: `src/scoring.h`, `src/scoring.cpp` (`normalizeBenefit()` bersama, tanda tangan identik dengan versi lama), `src/m2.h`, `src/m2.cpp` (bobot 0.50/0.30/0.20 + `m2WeightsAreValid()`, tiga fungsi konversi, `computeM2Scores(Node*)` dua traversal pointer), `tests/test_m2.cpp` (CHECK), `docs/m2_method.md`.
+- Diubah: `src/m1.h` (menyertakan `scoring.h`, deklarasi `normalizeBenefit` dipindah) dan `src/m1.cpp` (definisi `normalizeBenefit` dipindah; perilaku M1 tidak berubah); `docs/m1_method.md` (lokasi normalisasi bersama); `docs/design.md` (catatan ringkas 7.4 + 9).
+- Tidak diubah: `src/ranking.cpp` (`computeAllScores()` tetap stub sampai tahap 08), `src/umkm.cpp` (field turunan tetap hasil `validateAndDerive`). Tidak menghitung `S`; tidak memakai `std::sort`/`std::find`/`std::list`/`std::stack`.
+- Perintah & output asli (dari root repo):
+
+Perintah:
+`g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined tests/test_m2.cpp src/m2.cpp src/scoring.cpp src/umkm.cpp -o test_m2 && ./test_m2`
+
+Output:
+```text
+[CASE] normalize BENEFIT + konversi per indikator done
+[CASE] bobot M2 total 100% done
+[CASE] manual 4-record example done
+[CASE] rugi/negatif VALID + skor benar done
+[CASE] INVALID/DATA_INCOMPLETE diabaikan + tidak diubah done
+[CASE] satu VALID => 50; tanpa VALID tidak mengubah done
+[CASE] dataset 30 record: skorM2 0..100, hitung ulang, 8 rugi < untung terbaik done
+ALL TESTS PASSED
+```
+
+Perintah (regresi M1 setelah refactor normalisasi):
+`g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined tests/test_m1.cpp src/m1.cpp src/scoring.cpp src/umkm.cpp -o test_m1 && ./test_m1`
+
+Output:
+```text
+[CASE] normalize BENEFIT + konversi per indikator done
+[CASE] bobot M1 total 100% done
+[CASE] manual 4-record example + non-VALID unaffected done
+[CASE] single VALID (all max==min) => M1 50 done
+[CASE] negative growth + per-indicator max==min done
+[CASE] no VALID records leaves data unchanged done
+[CASE] dataset 30 record: skorM1 0..100 + ekstrem wajar done
+ALL TESTS PASSED
+```
+
+Perintah (regresi tes lama):
+`g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined tests/test_linked_list.cpp src/umkm.cpp -o test_linked_list && ./test_linked_list`
+
+Output:
+```text
+[CASE] empty list done
+[CASE] insert/find/update/duplicate done
+[CASE] delete head/middle/tail done
+[CASE] load 30-row dataset done
+[CASE] fixture invalid values done
+[CASE] malformed csv no partial load done
+[CASE] duplicate id fails transactional done
+[CASE] missing file handled done
+[CASE] nan/inf/overflow rejected done
+[CASE] bad ID rejected done
+[CASE] id spaces rejected + roundtrip exact done
+[CASE] comma-name rejected + non-finite guard done
+[CASE] save/load roundtrip done
+ALL TESTS PASSED
+```
+
+Perintah (regresi tes lama):
+`g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined tests/test_sort_search.cpp src/umkm.cpp src/sort_search.cpp src/ranking.cpp -o test_sort_search && ./test_sort_search`
+
+Output:
+```text
+[CASE] sort empty done
+[CASE] sort one element done
+[CASE] sort reverse order done
+[CASE] sort tie-break (M1 desc, ID asc, EPS) done
+[CASE] sort random property (200 runs, n 0..40) done
+[CASE] linear search (found/not found/empty) done
+[CASE] buildRanking filter+sort+stub note done
+[CASE] call stack demo output begin
+=== Demo Call Stack (tahap 05) ===
+computeAllScores: STUB (M1/M2/S belum dihitung; skor memakai nilai yang sudah ada)
+Rank ID        Nama                    M1        M2         S
+1    UMKM002   Beta                 70.00     90.00     80.00
+2    UMKM001   Alpha                60.00     60.00     60.00
+[CASE] call stack demo output end
+[CASE] call stack chain invoked done
+ALL TESTS PASSED
+```
+
+- Hasil: keempat tes PASS (exit 0), ASan+UBSan aktif, tanpa warning kompilasi. Binary `test_m2`, `test_m1`, `test_linked_list`, `test_sort_search` dihapus setelah run.
+- Bukti dataset: 30 record VALID, `skorM2` 0..100, cocok dengan hitung ulang independen (toleransi 1e-9); 8 record rugi tetap `VALID` dan skorM2-nya lebih rendah dari record untung terbaik.
+- Belum selesai / tidak dikerjakan: skor akhir `S`, ranking aktual, integrasi menu (tahap 08). Tidak ada git push.
 
 ## Kendala terbuka
 - Dokumen sumber pembagian kelompok & workbook data dictionary tidak tersedia di workspace; perlu disuplai pengguna untuk verifikasi silang formal.

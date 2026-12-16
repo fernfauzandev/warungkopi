@@ -275,7 +275,7 @@ END FUNCTION
 ```
 
 ### 7.4 Hitung skor (min-max BENEFIT)
-Implementasi tahap 06: `normalizeBenefit()` dan `computeM1Scores()` berada di `src/m1.h`/`src/m1.cpp` (modul M1 mandiri). `computeM1Scores()` hanya mengisi `skorM1` record VALID; `computeAllScores()` di `src/ranking.cpp` masih stub sampai tahap 07/08. Rincian: `docs/m1_method.md`.
+Implementasi tahap 06/07: `normalizeBenefit()` berada di `src/scoring.h`/`src/scoring.cpp` (dipakai bersama M1 dan M2, tanda tangan sama). `computeM1Scores()` ada di `src/m1.*`, `computeM2Scores()` di `src/m2.*` (memakai field turunan hasil `validateAndDerive`, bukan menghitung ulang). Keduanya mengisi skor hanya pada record VALID. `computeAllScores()` di `src/ranking.cpp` masih stub sampai tahap 08. Rincian: `docs/m1_method.md`, `docs/m2_method.md`.
 ```text
 FUNCTION normalizeBenefit(x, minVal, maxVal) RETURNS double:
     IF maxVal == minVal THEN RETURN 50.0
@@ -545,7 +545,7 @@ main()
       -> buildRanking(head, note)
         -> computeAllScores(head, note)   // stub tahap 05
 ```
-Catatan: `buildRanking()` juga memanggil `selectionSortRanking(arr)`. Tahap 06 mengimplementasikan `normalizeBenefit()` dan `computeM1Scores()` di `src/m1.*`; penyambungannya ke `computeAllScores()` ditunda sampai tahap 07/08 (fungsi itu masih stub).
+Catatan: `buildRanking()` juga memanggil `selectionSortRanking(arr)`. Tahap 06 mengimplementasikan `computeM1Scores()` di `src/m1.*`; tahap 07 menambah `computeM2Scores()` di `src/m2.*`. Keduanya memanggil `normalizeBenefit()` dari `src/scoring.*`. Penyambungan M1/M2 dan perhitungan `S` ke `computeAllScores()` ditunda sampai tahap 08 (fungsi itu masih stub).
 
 Urutan masuk (push ke call stack): `main` masuk pertama, lalu memanggil `runMenu`; `runMenu` memanggil `showRanking`; `showRanking` memanggil `buildRanking`; `buildRanking` memanggil `computeAllScores` (dan setelah return memanggil `selectionSortRanking`).
 

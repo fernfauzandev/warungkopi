@@ -27,7 +27,8 @@ M1 = 0.50 * skorJumlahPenjualan + 0.30 * skorPertumbuhan + 0.20 * skorFrekuensi
 
 ## Lokasi kode
 - `src/m1.h`, `src/m1.cpp` — modul M1 mandiri (tidak menumpuk di `src/umkm.cpp`).
-- `normalizeBenefit()`, `scoreJumlahPenjualan()`, `scorePertumbuhan()`, `scoreFrekuensi()`, `m1WeightsAreValid()`, `computeM1Scores()`.
+- `normalizeBenefit()` kini berada di `src/scoring.h`/`src/scoring.cpp` (bersama M2, tanda tangan tidak berubah); `src/m1.h` menyertakan `scoring.h` agar pemanggil lama tetap bekerja. `scoreJumlahPenjualan()`, `scorePertumbuhan()`, `scoreFrekuensi()`, `m1WeightsAreValid()`, `computeM1Scores()` tetap di `src/m1.*`.
+- Perilaku dan angka M1 tidak berubah setelah refactor normalisasi bersama.
 - `computeM1Scores(Node* head)` melakukan satu traversal pointer untuk mencari `min`/`max` dari record VALID, lalu satu traversal lagi untuk mengisi `skorM1` pada record VALID. Record non-VALID dilewati.
 - `src/ranking.cpp::computeAllScores()` masih **stub tahap 05**; pemanggilan modul M1/M2 dari ranking/menu dilakukan di tahap 07/08.
 
@@ -59,7 +60,7 @@ Contoh lain: jika hanya satu record VALID (atau semua nilai indikator identik), 
 - Status record berasal dari validasi tahap 04; modul M1 tidak mengubah status, field sumber, `skorM2`, atau `skorAkhir`.
 
 ## Keterbatasan
-- Modul ini **hanya** menghasilkan `skorM1`. M2, skor akhir `S`, ranking, dan integrasi menu belum dihitung pada tahap 06 (computeAllScores tetap stub sampai tahap 07/08).
+- Modul ini **hanya** menghasilkan `skorM1`. Skor akhir `S`, ranking aktual, dan integrasi menu belum dihitung (computeAllScores tetap stub sampai tahap 08); M2 dihitung modul terpisah `src/m2.*` pada tahap 07.
 - Nilai di luar rentang `min`/`max` tidak diklampok; hal ini tidak terjadi pada pemanggilan internal karena `min`/`max` diambil dari record VALID yang sama.
 - Jika bobot diubah secara tidak konsisten (total bukan 100%), `computeM1Scores()` berhenti dan tidak menulis skor; konfigurasi bobot tidak diubah dalam simulasi ini.
 - Formula/bobot merupakan rancangan simulasi UAS (data dictionary), bukan kebijakan resmi atau bukti empiris.

@@ -2,6 +2,7 @@
 #define M1_H
 
 #include "umkm.h"
+#include "scoring.h" // normalizeBenefit bersama (tersedia juga bagi include lama)
 
 // Bobot indikator M1 (total harus 100% = 1.0).
 constexpr double M1_WEIGHT_JUMLAH_PENJUALAN = 0.50;
@@ -13,8 +14,7 @@ constexpr double M1_TOTAL_WEIGHT =
 // Cek konsistensi bobot: total = 100% (toleransi 1e-12 untuk floating-point).
 bool m1WeightsAreValid();
 
-// Normalisasi BENEFIT min-maks. Jika max == min, skor = 50.0 (hindari bagi nol).
-double normalizeBenefit(double x, double minVal, double maxVal);
+// normalizeBenefit() dideklarasikan di scoring.h (dipakai bersama M1/M2).
 
 // Konversi skor per indikator M1 (semua BENEFIT; mudah diuji terpisah).
 double scoreJumlahPenjualan(double x, double minVal, double maxVal);

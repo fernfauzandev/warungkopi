@@ -1,17 +1,11 @@
 #include "m1.h"
+#include "scoring.h"
 
 #include <cmath>
 
 bool m1WeightsAreValid() {
     // 0.50 + 0.30 + 0.20 harus tepat 100% (1.0); toleransi kecil untuk aritmetik desimal.
     return std::fabs(M1_TOTAL_WEIGHT - 1.0) <= 1e-12;
-}
-
-double normalizeBenefit(double x, double minVal, double maxVal) {
-    if (maxVal == minVal) {
-        return 50.0; // semua record pada indikator ini diberi skor 50, tanpa pembagian nol
-    }
-    return 100.0 * (x - minVal) / (maxVal - minVal);
 }
 
 double scoreJumlahPenjualan(double x, double minVal, double maxVal) {
