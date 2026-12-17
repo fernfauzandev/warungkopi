@@ -286,7 +286,9 @@ static std::vector<std::string> splitCsvLine(const std::string& line) {
 
 static std::string formatNumber(double v) {
     std::ostringstream oss;
-    oss << std::fixed << std::setprecision(2) << v;
+    // Presisi cukup untuk round-trip (hindari pembulatan fixed 2 desimal saat simpan).
+    // std::defaultfloat menghilangkan ekor nol tak perlu.
+    oss << std::setprecision(15) << std::defaultfloat << v;
     return oss.str();
 }
 

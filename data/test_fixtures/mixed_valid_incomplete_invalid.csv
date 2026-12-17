@@ -1,0 +1,10 @@
+id,namaUsaha,jumlahPenjualan,pertumbuhanPenjualan,frekuensiTransaksi,pendapatan,totalBiaya,keuntunganBersih,efisiensiBiaya,marginKeuntungan,status,catatanStatus,data_origin,seed
+V001,WarungValid,100,10,5,1000000,500000,500000,100,50,VALID,,SYNTHETIC,42
+I001,,200,5,10,2000000,1000000,1000000,100,50,DATA_INCOMPLETE,field wajib kosong,MANUAL,0
+I002,DataKosong,,5,10,2000000,1000000,1000000,100,50,DATA_INCOMPLETE,field kosong/tidak diketahui,MANUAL,0
+N001,NegatifJual,-1,5,10,2000000,1000000,1000000,100,50,INVALID,nilai penjualan/frekuensi negatif,MANUAL,0
+N002,NegatifFreq,10,5,-2,2000000,1000000,1000000,100,50,INVALID,nilai penjualan/frekuensi negatif,MANUAL,0
+N003,BiayaNol,10,5,2,2000000,0,-2000000,-100,-100,INVALID,totalBiaya nol,MANUAL,0
+N004,PendapatanNol,10,5,2,0,1000000,-1000000,-100,0,INVALID,pendapatan nol,MANUAL,0
+N005,NegatifPendapatan,10,5,2,-100,500,-600,-120,-600,INVALID,pendapatan/totalBiaya negatif,MANUAL,0
+N006,NegatifBiaya,10,5,2,100,-500,600,-120,600,INVALID,pendapatan/totalBiaya negatif,MANUAL,0

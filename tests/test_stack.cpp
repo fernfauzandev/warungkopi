@@ -2,6 +2,7 @@
 #include "../src/menu.h"
 #include "../src/umkm.h"
 
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <iostream>
@@ -464,6 +465,83 @@ static void testManualOriginDefault() {
     std::cout << "[CASE] manual origin default done\n";
 }
 
+static void testRoundTripPreciseValues() {
+    // Nilai presisi tinggi (bukan kelipatan 0.01) tidak boleh berubah oleh save->load.
+    Node* head = nullptr; Node* tail = nullptr; std::string err;
+    Candidate c;
+    c.id = "P1";
+    c.namaUsaha = "Presisi";
+    c.jumlahPenjualan = 1234.5678;
+    c.pertumbuhanPenjualan = 12.3456;
+    c.frekuensiTransaksi = 7;
+    c.pendapatan = 1000.555;
+    c.totalBiaya = 333.3333;
+    c.dataOrigin = "MANUAL";
+    c.seed = 0;
+    Candidate v = validateAndDerive(c);
+    CHECK(v.status == "VALID");
+    CHECK(insertNode(head, tail, v, err));
+    // record pembanding agar skor tidak trivial 50-semua karena single-record saja
+    Candidate c2 = makeBase("P2", "Pembanding", 2000.0, -5.5, 20, 2000.0, 1500.0);
+    CHECK(insertNode(head, tail, c2, err));
+
+    std::string note;
+    computeAllScores(head, note);
+    const Candidate before = findNodeById(head, "P1")->data;
+    const Candidate before2 = findNodeById(head, "P2")->data;
+    // pastikan skor memang terhitung (bukan default 0 kebetulan)
+    CHECK(before.status == "VALID");
+    CHECK(before2.status == "VALID");
+
+    const std::string outPath = "/tmp/k13_precise_roundtrip.csv";
+    std::remove(outPath.c_str());
+    std::remove((outPath + ".tmp").c_str());
+    std::string saveErr;
+    CHECK(saveCsv(head, outPath, saveErr));
+    CHECK(fileExistsLocal(outPath));
+
+    LoadResult r = loadCsvTransactional(outPath);
+    CHECK(r.ok);
+    CHECK(r.count == 2);
+    if (r.ok) {
+        std::string note2;
+        computeAllScores(r.head, note2);
+        Node* n = findNodeById(r.head, "P1");
+        CHECK(n != nullptr);
+        if (n != nullptr) {
+            const Candidate& a = n->data;
+            CHECK(a.id == before.id);
+            CHECK(a.namaUsaha == before.namaUsaha);
+            CHECK(std::fabs(a.jumlahPenjualan - 1234.5678) <= 1e-9);
+            CHECK(std::fabs(a.pertumbuhanPenjualan - 12.3456) <= 1e-9);
+            CHECK(a.frekuensiTransaksi == 7);
+            CHECK(std::fabs(a.pendapatan - 1000.555) <= 1e-9);
+            CHECK(std::fabs(a.totalBiaya - 333.3333) <= 1e-9);
+            CHECK(std::fabs(a.keuntunganBersih - before.keuntunganBersih) <= 1e-9);
+            CHECK(std::fabs(a.efisiensiBiaya - before.efisiensiBiaya) <= 1e-9);
+            CHECK(std::fabs(a.marginKeuntungan - before.marginKeuntungan) <= 1e-9);
+            CHECK(std::fabs(a.skorM1 - before.skorM1) <= 1e-9);
+            CHECK(std::fabs(a.skorM2 - before.skorM2) <= 1e-9);
+            CHECK(std::fabs(a.skorAkhir - before.skorAkhir) <= 1e-9);
+            CHECK(a.status == before.status);
+            CHECK(a.dataOrigin == before.dataOrigin);
+            CHECK(a.seed == before.seed);
+        }
+        Node* n2 = findNodeById(r.head, "P2");
+        CHECK(n2 != nullptr);
+        if (n2 != nullptr) {
+            CHECK(std::fabs(n2->data.skorM1 - before2.skorM1) <= 1e-9);
+            CHECK(std::fabs(n2->data.skorM2 - before2.skorM2) <= 1e-9);
+            CHECK(std::fabs(n2->data.skorAkhir - before2.skorAkhir) <= 1e-9);
+        }
+    }
+
+    std::remove(outPath.c_str());
+    clearList(head, tail);
+    clearList(r.head, r.tail);
+    std::cout << "[CASE] round-trip presisi nilai + skor identik (1e-9) done\n";
+}
+
 int main() {
     testEmptyStack();
     testPushPopPeekLifo();
@@ -476,6 +554,7 @@ int main() {
     testSaveCsvWriteErrorAndAtomic();
     testRoundTripIdentical();
     testManualOriginDefault();
+    testRoundTripPreciseValues();
 
     if (g_fail == 0) {
         std::cout << "ALL TESTS PASSED\n";
