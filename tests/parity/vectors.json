@@ -1,0 +1,41 @@
+[
+  {
+    "name": "dataset_30_full",
+    "description": "Dataset sintetis 30 record penuh (seed 42)",
+    "source": "data/dataset_synthetic.csv",
+    "records": null
+  },
+  {
+    "name": "single_valid_50",
+    "description": "Satu record VALID => semua indikator min==max => M1/M2/S = 50",
+    "records": [
+      {"id":"ONLY1","namaUsaha":"Tunggal","jumlahPenjualan":100,"pertumbuhanPenjualan":5,"frekuensiTransaksi":10,"pendapatan":1000,"totalBiaya":500,"status":"VALID","catatanStatus":"","dataOrigin":"MANUAL","seed":0}
+    ]
+  },
+  {
+    "name": "negative_profit_and_growth",
+    "description": "Rugi/pertumbuhan negatif tetap VALID dan dinormalisasi BENEFIT",
+    "records": [
+      {"id":"A","namaUsaha":"Untung","jumlahPenjualan":200,"pertumbuhanPenjualan":10,"frekuensiTransaksi":20,"pendapatan":1500,"totalBiaya":1000,"status":"VALID","catatanStatus":"","dataOrigin":"MANUAL","seed":0},
+      {"id":"B","namaUsaha":"RugiKecil","jumlahPenjualan":150,"pertumbuhanPenjualan":0,"frekuensiTransaksi":15,"pendapatan":800,"totalBiaya":1000,"status":"VALID","catatanStatus":"","dataOrigin":"MANUAL","seed":0},
+      {"id":"C","namaUsaha":"RugiBesar","jumlahPenjualan":100,"pertumbuhanPenjualan":-20,"frekuensiTransaksi":5,"pendapatan":500,"totalBiaya":1000,"status":"VALID","catatanStatus":"","dataOrigin":"MANUAL","seed":0}
+    ]
+  },
+  {
+    "name": "mixed_invalid_incomplete",
+    "description": "Campuran VALID, DATA_INCOMPLETE, INVALID; hanya VALID masuk skor/ranking",
+    "records": [
+      {"id":"V1","namaUsaha":"ValidA","jumlahPenjualan":100,"pertumbuhanPenjualan":10,"frekuensiTransaksi":10,"pendapatan":1000,"totalBiaya":500,"status":"VALID","catatanStatus":"","dataOrigin":"MANUAL","seed":0},
+      {"id":"V2","namaUsaha":"ValidB","jumlahPenjualan":200,"pertumbuhanPenjualan":-5,"frekuensiTransaksi":20,"pendapatan":2000,"totalBiaya":1500,"status":"VALID","catatanStatus":"","dataOrigin":"MANUAL","seed":0},
+      {"id":"INC1","namaUsaha":"","jumlahPenjualan":150,"pertumbuhanPenjualan":1,"frekuensiTransaksi":1,"pendapatan":100,"totalBiaya":50,"status":"DATA_INCOMPLETE","catatanStatus":"field wajib kosong","dataOrigin":"MANUAL","seed":0},
+      {"id":"INV1","namaUsaha":"NolBiaya","jumlahPenjualan":150,"pertumbuhanPenjualan":1,"frekuensiTransaksi":1,"pendapatan":100,"totalBiaya":0,"status":"INVALID","catatanStatus":"totalBiaya nol","dataOrigin":"MANUAL","seed":0},
+      {"id":"INV2","namaUsaha":"Negatif","jumlahPenjualan":-1,"pertumbuhanPenjualan":1,"frekuensiTransaksi":1,"pendapatan":100,"totalBiaya":50,"status":"INVALID","catatanStatus":"nilai penjualan/frekuensi negatif","dataOrigin":"MANUAL","seed":0}
+    ]
+  },
+  {
+    "name": "tie_break_umkm003_umkm004",
+    "description": "Tie-break dataset penuh: UMKM003 dan UMKM004 skor sama => urutan ID asc",
+    "source": "data/dataset_synthetic.csv",
+    "focusIds": ["UMKM003","UMKM004","UMKM002","UMKM001"]
+  }
+]

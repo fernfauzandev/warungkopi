@@ -86,6 +86,15 @@ g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined   tools/s
 
 Skrip membangun `app`, menjalankan menu dengan input terpipa, memeriksa keluaran dengan `grep`, mencetak PASS/FAIL per langkah, lalu membersihkan `app` dan `data/umkm_saved.csv` sementara.
 
+## Demo web (tahap 12A) + parity
+
+```bash
+# paritas C++ vs JS (5 vektor, toleransi 1e-9)
+bash tests/parity/run_parity.sh
+```
+
+Demo web statis: buka `web/index.html` secara lokal (`web/dataset.js` + `web/core.js` + `web/app.js`, tanpa framework/CDN/jaringan). Banner: "Demo dengan data sintetis; implementasi utama C++17". URL GitHub Pages: `WEB_DEMO_URL.txt` (saat ini `PENDING_APPROVAL`; belum publish, butuh persetujuan eksplisit semua anggota).
+
 Catatan:
 - Binary hasil kompilasi tidak disertakan di repo (lihat `.gitignore`).
 - Dilarang `std::sort`/`std::find`/`std::list`/`std::stack` sebagai pengganti implementasi manual.

@@ -1,10 +1,10 @@
 # PROGRESS.md — K13 Pengelolaan Kinerja UMKM
 
 ## Status umum
-- Tahap aktif: 11 selesai (validasi independen + sensitivitas) — menunggu instruksi tahap 12
+- Tahap aktif: 12A selesai (demo web + parity) — menunggu instruksi tahap 12B/publish
 - Model/Provider: Big Pickle via OpenCode (satu-satunya yang dipakai)
 - Biaya: $0 (gratis). Tidak ada billing/upgrade.
-- Last update: 2026-12-17 (tahap 11)
+- Last update: 2026-12-17 (tahap 12A)
 
 ## Ringkasan tahap (01–12)
 
@@ -21,7 +21,7 @@
 | 09 | Stack LIFO manual + file handling | DONE | Stack array LIFO (`history_stack.*`) + integrasi menu 10/11, saveCsv atomik + error, round-trip identik (termasuk INVALID/DATA_INCOMPLETE). Tes stack+regresi+e2e PASS (ASan+UBSan). |
 | 10 | Pengujian | DONE | Presisi simpan `setprecision(15)` (round-trip). `test_validation.cpp` + fixture campuran + tes presisi round-trip skor. Semua tes + e2e PASS (ASan+UBSan). Laporan: `docs/testing_report.md`. |
 | 11 | Validasi & sensitivitas | DONE | `tools/validate_independent.cpp` (hitung ulang terpisah, PASS selisih < 1e-9) + `tools/sensitivity.cpp` (WHAT-IF 0.40/0.60,0.50/0.50,0.60/0.40, sort manual). Laporan: `docs/validation_report.md`. Semua tes+e2e regresi PASS. |
-| 12 | Dokumentasi, demo web, audit/publikasi | TODO | Belum dikerjakan. |
+| 12 | Dokumentasi, demo web, audit/publikasi | 12A DONE / 12B PENDING_APPROVAL | Demo web statis + parity 5 vektor PASS (C++ vs JS, tol 1e-9). `WEB_DEMO_URL.txt=PENDING_APPROVAL`. Belum publish/Pages. |
 
 ## Catatan penting
 - **Sumber yang tersedia:** `00_README.md`, `01_analisis_spesifikasi.md` s.d. `12_dokumentasi_demo_audit.md` (prompt pack), `PROJECT_SPEC.md`, `AGENTS.md`. Tidak ada file workbook data dictionary (.xlsx/.csv) maupun dokumen pembagian kelompok terpisah di workspace.
@@ -457,3 +457,11 @@ E2E MENU PASSED
   - `bash tests/e2e_menu.sh` -> EXIT:0 `E2E MENU PASSED`.
 - Hasil: semua lolos (ASan+UBSan). Output asli lengkap: `docs/validation_report.md` (dan log build disalin ringkas).
 - Kendala: tidak ada. Bobot/formula aplikasi tidak diubah. Tidak ada git push / tidak lanjut tahap 12.
+
+## Log tahap 12A
+- File dibuat: `web/index.html`, `web/style.css`, `web/app.js`, `web/core.js` (logika murni, export K13/module.exports), `web/dataset.js` (embed `data/dataset_synthetic.csv`).
+- Paritas: `tools/parity_cpp.cpp`, `tests/parity/vectors.json` (5 vektor), `tests/parity/run_parity.js`, `tests/parity/run_parity.sh`, `docs/TEST_PARITY.md`. `WEB_DEMO_URL.txt` = `PENDING_APPROVAL`.
+- Fitur web: muat dataset 30, hitung M1/M2/S + ranking (Selection Sort manual JS, bukan `Array.sort`), tabel ranking 2 desimal, status non-VALID ditandai, pencarian ID/nama, form tambah record (validasi sama C++: ID huruf/angka/-/_, nama tanpa koma/kutip, biaya/pendapatan nol dan negatif => INVALID), banner "Demo dengan data sintetis; implementasi utama C++17".
+- Paritas (tol 1e-9): dataset_30_full PASS (30), single_valid_50 PASS (semua 50), negative_profit_and_growth PASS, mixed_invalid_incomplete PASS, tie_break_umkm003_umkm004 PASS (UMKM003 rank 17 sebelum UMKM004). `ALL PARITY TESTS PASSED`.
+- Perintah (ASan+UBSan): `bash tests/parity/run_parity.sh` => EXIT:0 (BUILD PASS, RUN_CPP PASS, RUN_JS PASS). Regresi: `test_validation,test_stack,test_integration,test_m1,test_m2,test_linked_list,test_sort_search` => EXIT:0 `ALL TESTS PASSED`; `bash tests/e2e_menu.sh` => EXIT:0 `E2E MENU PASSED`.
+- Catatan: demo web statis lokal, tanpa framework/CDN/jaringan; bukan pengganti C++17. GitHub Pages belum diaktifkan; URL belum ada; butuh persetujuan eksplisit semua anggota (`PUBLISH_BLOCKED` sampai izin). Tidak ada git push.

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>K13 Pengelolaan Kinerja UMKM - Demo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero">
+    <p class="eyebrow">K13 — Pengelolaan Kinerja UMKM</p>
+    <h1>Demo Perhitungan Skor & Ranking</h1>
+    <p class="banner"><strong>Demo dengan data sintetis; implementasi utama C++17.</strong> Demo web statis ini (HTML/CSS/JS) mencerminkan rumus C++17 untuk uji parity. Bukan backend C++ dan bukan data nyata.</p>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>Kontrol</h2>
+      <div class="controls">
+        <button id="btnLoad">Muat dataset sintetis (30)</button>
+        <button id="btnRank" class="primary">Hitung & Ranking</button>
+        <label>Cari ID/nama: <input id="q" type="text" placeholder="mis. UMKM002"></label>
+        <button id="btnSearch">Cari</button>
+        <button id="btnReset">Reset tampilan</button>
+      </div>
+      <p id="statusLine" class="status">Dataset belum dimuat.</p>
+      <p class="note">Formula: M1 = 0.50*Jumlah + 0.30*Pertumbuhan + 0.20*Frekuensi. M2 = 0.50*KeuntunganBersih + 0.30*EfisiensiBiaya + 0.20*Margin. S = 0.50*M1 + 0.50*M2. Normalisasi BENEFIT min-max pada record VALID; jika max==min skor 50. Tie-break: S desc, M1 desc, ID asc (EPS 1e-9).</p>
+    </section>
+
+    <section class="card">
+      <h2>Tambah record (uji validasi)</h2>
+      <form id="addForm" class="form-grid">
+        <label>ID <input name="id" required placeholder="UMKM999"></label>
+        <label>Nama usaha <input name="namaUsaha" required placeholder="Nama Fiktif"></label>
+        <label>Jumlah penjualan <input name="jumlahPenjualan" type="number" step="any" required></label>
+        <label>Pertumbuhan (%) <input name="pertumbuhanPenjualan" type="number" step="any" required></label>
+        <label>Frekuensi transaksi <input name="frekuensiTransaksi" type="number" step="1" required></label>
+        <label>Pendapatan <input name="pendapatan" type="number" step="any" required></label>
+        <label>Total biaya <input name="totalBiaya" type="number" step="any" required></label>
+        <div class="form-actions"><button type="submit">Tambah & hitung</button></div>
+      </form>
+      <p id="formMsg" class="note"></p>
+    </section>
+
+    <section class="card">
+      <h2>Hasil Pencarian</h2>
+      <div id="searchResult" class="note">Belum ada pencarian.</div>
+    </section>
+
+    <section class="card">
+      <h2>Ranking (record VALID)</h2>
+      <div class="table-wrap">
+        <table id="rankTable">
+          <thead>
+            <tr><th>Rank</th><th>ID</th><th>Nama</th><th>M1</th><th>M2</th><th>S</th><th>Status</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Semua data (termasuk non-VALID)</h2>
+      <div class="table-wrap">
+        <table id="allTable">
+          <thead>
+            <tr><th>ID</th><th>Nama</th><th>Jual</th><th>Tumbuh%</th><th>Freq</th><th>Pendapatan</th><th>Biaya</th><th>Untung</th><th>Eff%</th><th>Margin%</th><th>Status</th><th>Catatan</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">K13 Pengelolaan Kinerja UMKM — data sintetis, seed 42. Implementasi utama & audit: C++17.</footer>
+
+  <script src="dataset.js"></script>
+  <script src="core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
