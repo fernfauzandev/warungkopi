@@ -72,6 +72,18 @@ chmod +x tests/e2e_menu.sh
 tests/e2e_menu.sh
 ```
 
+## Validasi independen & sensitivitas (tahap 11)
+
+```bash
+# Validasi independen (hitung ulang M1/M2/S tanpa modul m1/m2/scoring; bandingkan dengan computeAllScores aplikasi)
+g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined   tools/validate_independent.cpp src/umkm.cpp src/ranking.cpp src/m1.cpp src/m2.cpp src/scoring.cpp src/sort_search.cpp -o tools/validate_independent
+./tools/validate_independent
+
+# Sensitivitas bobot WHAT-IF (tidak mengubah aplikasi/bobot baseline)
+g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined   tools/sensitivity.cpp src/umkm.cpp src/ranking.cpp src/m1.cpp src/m2.cpp src/scoring.cpp src/sort_search.cpp -o tools/sensitivity
+./tools/sensitivity
+```
+
 Skrip membangun `app`, menjalankan menu dengan input terpipa, memeriksa keluaran dengan `grep`, mencetak PASS/FAIL per langkah, lalu membersihkan `app` dan `data/umkm_saved.csv` sementara.
 
 Catatan:

@@ -1,10 +1,10 @@
 # PROGRESS.md — K13 Pengelolaan Kinerja UMKM
 
 ## Status umum
-- Tahap aktif: 10 selesai (perbaikan presisi simpan + pengujian) — menunggu instruksi tahap 11
+- Tahap aktif: 11 selesai (validasi independen + sensitivitas) — menunggu instruksi tahap 12
 - Model/Provider: Big Pickle via OpenCode (satu-satunya yang dipakai)
 - Biaya: $0 (gratis). Tidak ada billing/upgrade.
-- Last update: 2026-12-17 (tahap 10)
+- Last update: 2026-12-17 (tahap 11)
 
 ## Ringkasan tahap (01–12)
 
@@ -20,7 +20,7 @@
 | 08 | Integrasi menu + ranking | DONE | `computeAllScores()` nyata (M1+M2, S=0.5M1+0.5M2), menu interaktif + input aman (`src/menu.*`, `src/main.cpp`), ranking + daftar non-VALID, `tests/test_integration.cpp`, `tests/e2e_menu.sh`, README/design diperbarui. 5 tes + E2E PASS (ASan+UBSan). Riwayat/Undo masih pesan tahap 09. |
 | 09 | Stack LIFO manual + file handling | DONE | Stack array LIFO (`history_stack.*`) + integrasi menu 10/11, saveCsv atomik + error, round-trip identik (termasuk INVALID/DATA_INCOMPLETE). Tes stack+regresi+e2e PASS (ASan+UBSan). |
 | 10 | Pengujian | DONE | Presisi simpan `setprecision(15)` (round-trip). `test_validation.cpp` + fixture campuran + tes presisi round-trip skor. Semua tes + e2e PASS (ASan+UBSan). Laporan: `docs/testing_report.md`. |
-| 11 | Validasi & sensitivitas | TODO | Belum dikerjakan. |
+| 11 | Validasi & sensitivitas | DONE | `tools/validate_independent.cpp` (hitung ulang terpisah, PASS selisih < 1e-9) + `tools/sensitivity.cpp` (WHAT-IF 0.40/0.60,0.50/0.50,0.60/0.40, sort manual). Laporan: `docs/validation_report.md`. Semua tes+e2e regresi PASS. |
 | 12 | Dokumentasi, demo web, audit/publikasi | TODO | Belum dikerjakan. |
 
 ## Catatan penting
@@ -445,3 +445,15 @@ E2E MENU PASSED
 - Hasil: semua tes PASS (ASan+UBSan aktif). Output asli lengkap disimpan di `docs/testing_report.md`.
 - Kendala: kegagalan kompilasi sementara pada test_stack (include kurang) — diperbaiki, bukti tercatat di laporan.
 - FULL STOP: tidak ada. Tidak ada git push / tidak lanjut tahap 11.
+
+## Log tahap 11
+- Dibaca: `AGENTS.md`, `PROJECT_SPEC.md`, `PROGRESS.md`, `docs/m1_method.md`, `docs/m2_method.md`, `src/ranking.h/.cpp`, `src/sort_search.h`, `11_validasi_sensitivitas.md`.
+- Dibuat: `tools/validate_independent.cpp` (hitung ulang M1/M2/S independen dari CSV, tidak memanggil `src/m1.cpp`/`m2.cpp`/`scoring.cpp`; bandingkan dengan `computeAllScores` aplikasi; PASS bila selisih < 1e-9). `tools/sensitivity.cpp` (WHAT-IF bobot M1/M2 0.40/0.60, 0.50/0.50, 0.60/0.40 memakai skor M1/M2 aplikasi; selection sort manual; lapor perubahan top-5, jumlah pindah peringkat, max shift, Spearman rho). `docs/validation_report.md`.
+- Diperbarui: `README.md` (cara build/run tools), `PROGRESS.md`.
+- Perintah & output aktual (dari root, `-g -fsanitize=address,undefined`):
+  - `g++ ... tools/validate_independent.cpp src/umkm.cpp src/ranking.cpp src/m1.cpp src/m2.cpp src/scoring.cpp src/sort_search.cpp -o tools/validate_independent && ./tools/validate_independent` -> EXIT:0. Hasil: 30 record dibaca/VALID, selisih terbesar 0.000000000 (ID=-, field=-), `HASIL: PASS (kriteria: selisih < 1e-9)`.
+  - `g++ ... tools/sensitivity.cpp src/umkm.cpp src/ranking.cpp src/m1.cpp src/m2.cpp src/scoring.cpp src/sort_search.cpp -o tools/sensitivity && ./tools/sensitivity` -> EXIT:0. Baseline top-5: UMKM002,UMKM011,UMKM008,UMKM018,UMKM029. 0.40/0.60: 16/30 pindah, max shift 3 (UMKM009), rho 0.991991, top-5 berubah (UMKM016 masuk). 0.50/0.50: 0/30, rho 1.0 (kontrol). 0.60/0.40: 17/30 pindah, max shift 4 (UMKM019), rho 0.987097, top-5 berubah (UMKM019 masuk).
+  - Regresi: `test_validation`, `test_stack`, `test_integration`, `test_m1`, `test_m2`, `test_linked_list`, `test_sort_search` -> masing-masing EXIT:0 `ALL TESTS PASSED`.
+  - `bash tests/e2e_menu.sh` -> EXIT:0 `E2E MENU PASSED`.
+- Hasil: semua lolos (ASan+UBSan). Output asli lengkap: `docs/validation_report.md` (dan log build disalin ringkas).
+- Kendala: tidak ada. Bobot/formula aplikasi tidak diubah. Tidak ada git push / tidak lanjut tahap 12.
