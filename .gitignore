@@ -34,3 +34,7 @@ test_stack.exe
 # temp save files
 /data/*.tmp
 /data/*_saved.csv.tmp
+
+# test binaries
+test_validation
+test_validation.exe

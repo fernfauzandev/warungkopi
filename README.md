@@ -52,6 +52,11 @@ g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined \
 g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined \
   tests/test_m2.cpp src/m2.cpp src/scoring.cpp src/umkm.cpp -o test_m2 && ./test_m2
 
+# Validasi / pengujian (tahap 10)
+g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined \
+  tests/test_validation.cpp src/umkm.cpp src/sort_search.cpp src/ranking.cpp src/m1.cpp src/m2.cpp src/scoring.cpp src/menu.cpp src/history_stack.cpp -o test_validation
+./test_validation
+
 # Regresi linked list + sort/search
 g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined \
   tests/test_linked_list.cpp src/umkm.cpp -o test_linked_list && ./test_linked_list

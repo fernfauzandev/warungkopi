@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -177,7 +178,7 @@ static void testNoValidRankingAndScoring() {
 }
 
 static void testEmptyList() {
-    Node* head = nullptr; Node* tail = nullptr;
+    Node* head = nullptr;
     std::string note;
     computeAllScores(head, note);
     CHECK(note.find("Tidak ada record VALID") != std::string::npos);
@@ -241,12 +242,18 @@ static void testDataset30RecalcIndependent() {
                 minU=maxU=c.keuntunganBersih; minE=maxE=c.efisiensiBiaya; minM=maxM=c.marginKeuntungan;
                 have = true;
             } else {
-                if (c.jumlahPenjualan < minJ) minJ=c.jumlahPenjualan; if (c.jumlahPenjualan > maxJ) maxJ=c.jumlahPenjualan;
-                if (c.pertumbuhanPenjualan < minT) minT=c.pertumbuhanPenjualan; if (c.pertumbuhanPenjualan > maxT) maxT=c.pertumbuhanPenjualan;
-                if (f < minF) minF=f; if (f > maxF) maxF=f;
-                if (c.keuntunganBersih < minU) minU=c.keuntunganBersih; if (c.keuntunganBersih > maxU) maxU=c.keuntunganBersih;
-                if (c.efisiensiBiaya < minE) minE=c.efisiensiBiaya; if (c.efisiensiBiaya > maxE) maxE=c.efisiensiBiaya;
-                if (c.marginKeuntungan < minM) minM=c.marginKeuntungan; if (c.marginKeuntungan > maxM) maxM=c.marginKeuntungan;
+                if (c.jumlahPenjualan < minJ) minJ=c.jumlahPenjualan;
+                if (c.jumlahPenjualan > maxJ) maxJ=c.jumlahPenjualan;
+                if (c.pertumbuhanPenjualan < minT) minT=c.pertumbuhanPenjualan;
+                if (c.pertumbuhanPenjualan > maxT) maxT=c.pertumbuhanPenjualan;
+                if (f < minF) minF=f;
+                if (f > maxF) maxF=f;
+                if (c.keuntunganBersih < minU) minU=c.keuntunganBersih;
+                if (c.keuntunganBersih > maxU) maxU=c.keuntunganBersih;
+                if (c.efisiensiBiaya < minE) minE=c.efisiensiBiaya;
+                if (c.efisiensiBiaya > maxE) maxE=c.efisiensiBiaya;
+                if (c.marginKeuntungan < minM) minM=c.marginKeuntungan;
+                if (c.marginKeuntungan > maxM) maxM=c.marginKeuntungan;
             }
         }
         cur = cur->next;

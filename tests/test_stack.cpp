@@ -1,5 +1,6 @@
 #include "../src/history_stack.h"
 #include "../src/menu.h"
+#include "../src/ranking.h"
 #include "../src/umkm.h"
 
 #include <cmath>

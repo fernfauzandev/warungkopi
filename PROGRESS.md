@@ -1,10 +1,10 @@
 # PROGRESS.md — K13 Pengelolaan Kinerja UMKM
 
 ## Status umum
-- Tahap aktif: 09 selesai (Stack LIFO manual + file handling) — menunggu instruksi tahap 10
+- Tahap aktif: 10 selesai (perbaikan presisi simpan + pengujian) — menunggu instruksi tahap 11
 - Model/Provider: Big Pickle via OpenCode (satu-satunya yang dipakai)
 - Biaya: $0 (gratis). Tidak ada billing/upgrade.
-- Last update: 2026-12-16 (tahap 09)
+- Last update: 2026-12-17 (tahap 10)
 
 ## Ringkasan tahap (01–12)
 
@@ -19,7 +19,7 @@
 | 07 | Implementasi M2 (Keuangan) | DONE | `src/m2.h`, `src/m2.cpp`, `tests/test_m2.cpp`, `docs/m2_method.md`, `src/scoring.h/.cpp` dibuat; `src/m1.*`, `docs/m1_method.md`, `docs/design.md` disesuaikan (normalisasi bersama). 4 tes PASS (ASan+UBSan). `computeAllScores()` tetap stub. |
 | 08 | Integrasi menu + ranking | DONE | `computeAllScores()` nyata (M1+M2, S=0.5M1+0.5M2), menu interaktif + input aman (`src/menu.*`, `src/main.cpp`), ranking + daftar non-VALID, `tests/test_integration.cpp`, `tests/e2e_menu.sh`, README/design diperbarui. 5 tes + E2E PASS (ASan+UBSan). Riwayat/Undo masih pesan tahap 09. |
 | 09 | Stack LIFO manual + file handling | DONE | Stack array LIFO (`history_stack.*`) + integrasi menu 10/11, saveCsv atomik + error, round-trip identik (termasuk INVALID/DATA_INCOMPLETE). Tes stack+regresi+e2e PASS (ASan+UBSan). |
-| 10 | Pengujian | TODO | Belum dikerjakan. |
+| 10 | Pengujian | DONE | Presisi simpan `setprecision(15)` (round-trip). `test_validation.cpp` + fixture campuran + tes presisi round-trip skor. Semua tes + e2e PASS (ASan+UBSan). Laporan: `docs/testing_report.md`. |
 | 11 | Validasi & sensitivitas | TODO | Belum dikerjakan. |
 | 12 | Dokumentasi, demo web, audit/publikasi | TODO | Belum dikerjakan. |
 
@@ -426,3 +426,22 @@ E2E MENU PASSED
 - Hasil: semua tes PASS (ASan+UBSan aktif), binary test dibersihkan. `data/umkm_saved.csv` dan `.tmp` tidak tertinggal.
 - Kendala/keputusan: record tambah manual diberi `dataOrigin="MANUAL"`, `seed=0` dan disimpan/dimuat apa adanya (format CSV tetap 14 kolom). Muat CSV sekarang menyimpan `data_origin`/`seed` dari file (bukan hardcode SYNTHETIC/42). Seed tidak-valid diperlakukan format rusak (muat gagal transaksional, tanpa mengubah data aktif) — konsisten dengan kebijakan format-rusak.
 - FULL STOP: tidak ada. Tidak ada git push / tidak lanjut tahap 10.
+
+## Log tahap 10
+- Dibaca: `AGENTS.md`, `PROJECT_SPEC.md`, `PROGRESS.md`, `docs/design.md`, `src/umkm.cpp/.h`, `src/ranking.cpp`, `src/menu.cpp`, `src/scoring.*`, `src/m1.cpp`, `src/m2.cpp`, `src/history_stack.*`, `tests/test_stack.cpp`, `tests/test_integration.cpp`, `tests/test_m1.cpp`, `tests/test_m2.cpp`, `tests/test_linked_list.cpp`, `tests/test_sort_search.cpp`, `tests/e2e_menu.sh`, `10_pengujian.md`.
+- Diubah: `src/umkm.cpp` (`candidateToCsvRow`/`formatNumber`: simpan numerik `std::setprecision(15)` + `std::defaultfloat` agar round-trip presisi; tampilan tetap 2 desimal di output). `data/dataset_synthetic.csv` tidak diubah.
+- Dibuat: `tests/test_validation.cpp` (CHECK) — validasi (ID kosong/terlarang, nama kosong/berkoma, non-finite, negatif, biaya nol, pendapatan nol, pertumbuhan negatif tetap VALID), batas (0 penjualan/frekuensi), satu VALID => skor 50, semua non-VALID, list kosong, min==max => 50, dataset 30 hitung ulang independen, malformed fixtures gagal+nomor baris+no partial, fixture campuran termuat. `data/test_fixtures/mixed_valid_incomplete_invalid.csv`. `docs/testing_report.md`.
+- Tes ditambah: `tests/test_stack.cpp` `testRoundTripPreciseValues()` (jumlahPenjualan 1234.5678, pertumbuhan 12.3456, pendapatan 1000.555, totalBiaya 333.3333; save->load; nilai & M1/M2/S identik, toleransi 1e-9).
+- Diperbarui: `README.md` (perintah test_validation), `.gitignore` (test_validation binary), `PROGRESS.md`.
+- Perintah (dari root, `-g -fsanitize=address,undefined`):
+  - `g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined tests/test_validation.cpp src/umkm.cpp src/sort_search.cpp src/ranking.cpp src/m1.cpp src/m2.cpp src/scoring.cpp src/menu.cpp src/history_stack.cpp -o test_validation && ./test_validation` -> EXIT:0, `ALL TESTS PASSED`.
+  - `g++ ... tests/test_stack.cpp ... -o test_stack` -> EXIT:1 (kompilasi: `computeAllScores` belum dideklarasikan; diperbaiki tambah `#include "../src/ranking.h"` di `tests/test_stack.cpp`), build ulang -> EXIT:0, `./test_stack` -> EXIT:0, `ALL TESTS PASSED` (termasuk `[CASE] round-trip presisi nilai + skor identik (1e-9) done`).
+  - `g++ ... tests/test_integration.cpp ... && ./test_integration` -> EXIT:0, `ALL TESTS PASSED`.
+  - `g++ ... tests/test_m1.cpp ... && ./test_m1` -> EXIT:0, `ALL TESTS PASSED`.
+  - `g++ ... tests/test_m2.cpp ... && ./test_m2` -> EXIT:0, `ALL TESTS PASSED`.
+  - `g++ ... tests/test_linked_list.cpp ... && ./test_linked_list` -> EXIT:0, `ALL TESTS PASSED`.
+  - `g++ ... tests/test_sort_search.cpp ... && ./test_sort_search` -> EXIT:0, `ALL TESTS PASSED`.
+  - `bash tests/e2e_menu.sh` -> EXIT:0, `E2E MENU PASSED` (termasuk ranking UMKM002 93.77, riwayat/undo, simpan/muat, no .tmp/binary/saved tertinggal).
+- Hasil: semua tes PASS (ASan+UBSan aktif). Output asli lengkap disimpan di `docs/testing_report.md`.
+- Kendala: kegagalan kompilasi sementara pada test_stack (include kurang) — diperbaiki, bukti tercatat di laporan.
+- FULL STOP: tidak ada. Tidak ada git push / tidak lanjut tahap 11.
