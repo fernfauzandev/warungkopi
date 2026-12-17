@@ -1,10 +1,10 @@
 # PROGRESS.md — K13 Pengelolaan Kinerja UMKM
 
 ## Status umum
-- Tahap aktif: 12B selesai (dokumentasi + audit) — menunggu keputusan publish (persetujuan semua anggota)
+- Tahap aktif: 12C — perbaikan bug demo web (dataset tidak termuat); tahap lain tidak dilanjutkan. PUBLISH_BLOCKED tetap berlaku.
 - Model/Provider: Big Pickle via OpenCode (satu-satunya yang dipakai)
 - Biaya: $0 (gratis). Tidak ada billing/upgrade.
-- Last update: 2026-12-17 (tahap 12B)
+- Last update: 2026-12-17 (tahap 12C: perbaikan bug `web/dataset.js` + tes paritas web)
 
 ## Ringkasan tahap (01–12)
 
@@ -482,3 +482,37 @@ E2E MENU PASSED
 - ZIP sumber: `bash tools/make_source_zip.sh /tmp/K13_UAS_Praktik_SourceCode.zip` => `unzip -l` 83 files (termasuk src/tests/tools/web/docs, TANPA binary/.tmp/data/umkm_saved.csv). ZIP di /tmp (tidak di-commit).
 - Status publish: **PUBLISH_BLOCKED** (belum ada persetujuan eksplisit semua anggota). Tidak git push, tidak buat repo public, tidak aktifkan GitHub Pages. URL tidak diarang.
 - Catatan riwayat model (jujur, dari PROGRESS): FULL STOP limit Big Pickle (2 akun) 2026-12-15/16; 1 prompt sempat terkirim dengan model bukan Big Pickle (Copilot) -> Forbidden, tanpa perubahan file; dilanjutkan dengan Big Pickle. Tidak ada billing/upgrade.
+
+## Log tahap 12C — perbaikan bug demo web (dataset tidak termuat)
+- Dibaca: `AGENTS.md`, `PROGRESS.md`, `web/dataset.js`, `web/app.js`, `web/core.js`, `tests/parity/run_parity.sh`, `tests/parity/run_parity.js`, `docs/TEST_PARITY.md`. Source C++ di `src/` TIDAK diubah.
+- Masalah jujur: sebelum perbaikan ini halaman web **belum pernah diuji dengan benar memuat `dataset.js`**; tes paritas hanya membaca `data/dataset_synthetic.csv` lewat Node, bukan `web/dataset.js`. Bug diketahui saat demo dibuka di browser: tampil "Total record: 0" karena `web/dataset.js` memakai `const DATASET_CSV` (variabel lokal) sedangkan `web/app.js` membaca `window.DATASET_CSV`. Selain itu, `renderRanking()` dipanggil setelah `loadDataset()` pada `DOMContentLoaded` sehingga pesan gagal muat bisa tertimpa status "Total record: 0".
+- Diubah: `web/dataset.js` (`const DATASET_CSV =` -> `window.DATASET_CSV =`, isi CSV tidak diubah); `web/app.js` (cek `typeof window.DATASET_CSV !== 'string' || trim(...) === ''`, pesan "Dataset tidak termuat (dataset.js tidak ditemukan).", `loadDataset()` mengembalikan boolean, `renderRanking()` hanya dipanggil setelah muat berhasil, termasuk pada handler tombol Muat).
+- Dibuat: `tests/parity/check_web_dataset.js` (Node murni, modul `vm`, objek `window` kosong; cek tipe string, parse `K.parseCsv` = 30 record, rank1 UMKM002 dengan S 93.77 toleransi 0.005; exit non-zero bila gagal). `tests/parity/run_parity.sh` ditambah pemanggilan tes tersebut. `docs/TEST_PARITY.md` dan `PROGRESS.md` diperbarui dengan penjelasan dan output asli.
+- Perintah dijalankan: `bash tests/parity/run_parity.sh` (dari root repo). Hasil: EXIT 0, BUILD PASS, RUN_CPP PASS, RUN_JS PASS (`ALL PARITY TESTS PASSED`), CHECK_WEB_DATASET PASS.
+- Output asli (bagian penutup, lengkap juga tercatat di `docs/TEST_PARITY.md`):
+```text
+=== RUN parity JS (Node) ===
+PASS: dataset_30_full (ranked=30, note='Skor dihitung untuk 30 record VALID')
+  top1: UMKM002 M1=99.827586 M2=87.706500 S=93.767043
+  top2: UMKM011 M1=87.143505 M2=50.828719 S=68.986112
+  top3: UMKM008 M1=62.019051 M2=68.809402 S=65.414226
+PASS: single_valid_50 (ranked=1, note='Skor dihitung untuk 1 record VALID')
+  top1: ONLY1 M1=50.000000 M2=50.000000 S=50.000000
+PASS: negative_profit_and_growth (ranked=3, note='Skor dihitung untuk 3 record VALID')
+  top1: A M1=100.000000 M2=100.000000 S=100.000000
+  top2: B M1=58.333333 M2=35.250000 S=46.791667
+  top3: C M1=0.000000 M2=0.000000 S=0.000000
+PASS: mixed_invalid_incomplete (ranked=2, note='Skor dihitung untuk 2 record VALID')
+  top1: V1 M1=30.000000 M2=75.000000 S=52.500000
+  top2: V2 M1=70.000000 M2=25.000000 S=47.500000
+PASS: tie_break_umkm003_umkm004 (ranked=30, note='Skor dihitung untuk 30 record VALID')
+  top1: UMKM002 M1=99.827586 M2=87.706500 S=93.767043
+  top2: UMKM011 M1=87.143505 M2=50.828719 S=68.986112
+  top3: UMKM008 M1=62.019051 M2=68.809402 S=65.414226
+ALL PARITY TESTS PASSED
+RUN_JS: PASS
+=== RUN check_web_dataset (Node, window.DATASET_CSV) ===
+PASS: web/dataset.js memuat window.DATASET_CSV, 30 record, rank1 UMKM002 S=93.767043
+CHECK_WEB_DATASET: PASS
+```
+- Status: `PASS` (semua tahap `run_parity.sh`). Belum selesai: uji manual di browser setelah perbaikan tidak dilakukan di sesi ini (yang dibuktikan adalah tes `vm` Node yang memuat `web/dataset.js` + `web/core.js`). Tidak ada git push, publish, Pages, atau lanjut tahap lain. Model: Big Pickle via OpenCode; tidak ada FULL STOP/billing.

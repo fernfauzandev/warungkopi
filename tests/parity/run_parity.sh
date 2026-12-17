@@ -36,3 +36,11 @@ else
   echo "RUN_JS: FAIL"
   exit 1
 fi
+
+echo "=== RUN check_web_dataset (Node, window.DATASET_CSV) ==="
+if node tests/parity/check_web_dataset.js; then
+  echo "CHECK_WEB_DATASET: PASS"
+else
+  echo "CHECK_WEB_DATASET: FAIL"
+  exit 1
+fi

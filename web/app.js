@@ -70,14 +70,22 @@
 
   function loadDataset() {
     try {
+      if (typeof window.DATASET_CSV !== 'string' || K.trim(window.DATASET_CSV) === '') {
+        setStatus('Dataset tidak termuat (dataset.js tidak ditemukan).');
+        $('rankTable').querySelector('tbody').innerHTML = '<tr><td colspan="7">Dataset tidak termuat.</td></tr>';
+        return false;
+      }
       records = K.parseCsv(window.DATASET_CSV);
       setStatus('Dataset dimuat: ' + records.length + ' record. Klik "Hitung & Ranking" untuk menghitung skor.');
       $('searchResult').textContent = 'Belum ada pencarian.';
       renderAll();
       // kosongkan ranking sampai dihitung
       $('rankTable').querySelector('tbody').innerHTML = '<tr><td colspan="7">Klik "Hitung & Ranking".</td></tr>';
+      return true;
     } catch (e) {
       setStatus('Gagal memuat dataset: ' + e.message);
+      $('rankTable').querySelector('tbody').innerHTML = '<tr><td colspan="7">Dataset gagal dimuat.</td></tr>';
+      return false;
     }
   }
 
@@ -157,12 +165,13 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    $('btnLoad').addEventListener('click', loadDataset);
+    $('btnLoad').addEventListener('click', function () { if (loadDataset()) renderRanking(); });
     $('btnRank').addEventListener('click', renderRanking);
     $('btnSearch').addEventListener('click', search);
     $('btnReset').addEventListener('click', resetView);
     $('addForm').addEventListener('submit', onAdd);
-    loadDataset();
-    renderRanking();
+    if (loadDataset()) {
+      renderRanking();
+    }
   });
 })();

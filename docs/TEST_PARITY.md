@@ -28,7 +28,9 @@ Memverifikasi parity logika demo web (JS) terhadap implementasi C++17 untuk perh
 bash tests/parity/run_parity.sh
 ```
 
-Skrip membangun `tools/parity_cpp` (C++17, ASan+UBSan), menjalankannya untuk menghasilkan output referensi, lalu menjalankan `tests/parity/run_parity.js` (Node) yang menghitung dengan `web/core.js` dan membandingkan (toleransi 1e-9). Binary dibersihkan oleh skrip.
+Skrip membangun `tools/parity_cpp` (C++17, ASan+UBSan), menjalankannya untuk menghasilkan output referensi, lalu menjalankan `tests/parity/run_parity.js` (Node) yang menghitung dengan `web/core.js` dan membandingkan (toleransi 1e-9). Skrip juga menjalankan `tests/parity/check_web_dataset.js`: memuat `web/dataset.js` lewat modul `vm` dengan objek `window` kosong, memastikan `window.DATASET_CSV` bertipe string, parsed menjadi tepat 30 record, dan rank 1 adalah UMKM002 dengan S 93.77 (toleransi 0.005). Binary dibersihkan oleh skrip.
+
+Sebelum perbaikan ini, halaman web **belum pernah diuji dengan benar memuat `dataset.js`**; parity JS sebelumnya membaca CSV langsung dari `data/dataset_synthetic.csv`, bukan dari `web/dataset.js`. Bug ditemukan saat halaman dibuka di browser: `dataset.js` mendeklarasikan `const DATASET_CSV` (variabel lokal, bukan properti `window`) sedangkan `app.js` membaca `window.DATASET_CSV`, sehingga dataset tidak termuat dan tampilan menunjukkan "Total record: 0". Perbaikan: `web/dataset.js` kini menetapkan `window.DATASET_CSV`, dan `app.js` tidak menimpa pesan gagal muat dengan `renderRanking()` saat dataset kosong/tidak terdefinisi.
 
 ## Output aktual
 
@@ -252,7 +254,12 @@ PASS: tie_break_umkm003_umkm004 (ranked=30, note='Skor dihitung untuk 30 record 
   top3: UMKM008 M1=62.019051 M2=68.809402 S=65.414226
 ALL PARITY TESTS PASSED
 RUN_JS: PASS
+=== RUN check_web_dataset (Node, window.DATASET_CSV) ===
+PASS: web/dataset.js memuat window.DATASET_CSV, 30 record, rank1 UMKM002 S=93.767043
+CHECK_WEB_DATASET: PASS
 ```
+
+Perbaikan ini dijalankan ulang setelah perubahan kode; seluruh tahap `run_parity.sh` PASS. Sebelumnya (`check_web_dataset.js` belum ada dan halaman web belum diuji memuat `dataset.js`), kondisi tersebut **tidak pernah diverifikasi**; bug baru diketahui saat halaman dibuka di browser. Demi kejujuran, tidak ada klaim keberhasilan web sebelum perintah di atas benar-benar dijalankan.
 
 ## Bukti tie-break (UMKM003 vs UMKM004)
 Dari vektor `tie_break_umkm003_umkm004` (dataset 30 record penuh): UMKM003 dan UMKM004 memiliki M1/M2/S identik (`36.484467363`) sehingga tie-break ID asc menempatkan UMKM003 pada rank 17 dan UMKM004 pada rank 18 (keduanya PASS/identik C++ vs JS).

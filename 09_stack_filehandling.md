@@ -1,4 +1,4 @@
-# Praktik 09 — Stack, riwayat, dan file handling
+gggg# Praktik 09 — Stack, riwayat, dan file handling
 
 > Kelompok: **K13 — Pengelolaan kinerja UMKM**. Jalankan tahap ini saja, periksa hasilnya, baru lanjut ke prompt berikutnya.
 

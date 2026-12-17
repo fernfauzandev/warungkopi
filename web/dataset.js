@@ -1,5 +1,5 @@
 /* Dataset sintetis K13 - disalin dari data/dataset_synthetic.csv (seed 42). */
-const DATASET_CSV = `id,namaUsaha,jumlahPenjualan,pertumbuhanPenjualan,frekuensiTransaksi,pendapatan,totalBiaya,keuntunganBersih,efisiensiBiaya,marginKeuntungan,status,catatanStatus,data_origin,seed
+window.DATASET_CSV = `id,namaUsaha,jumlahPenjualan,pertumbuhanPenjualan,frekuensiTransaksi,pendapatan,totalBiaya,keuntunganBersih,efisiensiBiaya,marginKeuntungan,status,catatanStatus,data_origin,seed
 UMKM001,UMKM_Fiktif_1,20.00,-20.00,5,1500000.00,1875000.00,-375000.00,-20.00,-25.00,VALID,,SYNTHETIC,42
 UMKM002,UMKM_Fiktif_2,500.00,35.00,120,60000000.00,36000000.00,24000000.00,66.67,40.00,VALID,,SYNTHETIC,42
 UMKM003,UMKM_Fiktif_3,200.00,5.00,40,10000000.00,8000000.00,2000000.00,25.00,20.00,VALID,,SYNTHETIC,42
