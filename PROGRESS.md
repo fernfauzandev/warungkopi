@@ -1,10 +1,10 @@
 # PROGRESS.md — K13 Pengelolaan Kinerja UMKM
 
 ## Status umum
-- Tahap aktif: 12A selesai (demo web + parity) — menunggu instruksi tahap 12B/publish
+- Tahap aktif: 12B selesai (dokumentasi + audit) — menunggu keputusan publish (persetujuan semua anggota)
 - Model/Provider: Big Pickle via OpenCode (satu-satunya yang dipakai)
 - Biaya: $0 (gratis). Tidak ada billing/upgrade.
-- Last update: 2026-12-17 (tahap 12A)
+- Last update: 2026-12-17 (tahap 12B)
 
 ## Ringkasan tahap (01–12)
 
@@ -21,7 +21,7 @@
 | 09 | Stack LIFO manual + file handling | DONE | Stack array LIFO (`history_stack.*`) + integrasi menu 10/11, saveCsv atomik + error, round-trip identik (termasuk INVALID/DATA_INCOMPLETE). Tes stack+regresi+e2e PASS (ASan+UBSan). |
 | 10 | Pengujian | DONE | Presisi simpan `setprecision(15)` (round-trip). `test_validation.cpp` + fixture campuran + tes presisi round-trip skor. Semua tes + e2e PASS (ASan+UBSan). Laporan: `docs/testing_report.md`. |
 | 11 | Validasi & sensitivitas | DONE | `tools/validate_independent.cpp` (hitung ulang terpisah, PASS selisih < 1e-9) + `tools/sensitivity.cpp` (WHAT-IF 0.40/0.60,0.50/0.50,0.60/0.40, sort manual). Laporan: `docs/validation_report.md`. Semua tes+e2e regresi PASS. |
-| 12 | Dokumentasi, demo web, audit/publikasi | 12A DONE / 12B PENDING_APPROVAL | Demo web statis + parity 5 vektor PASS (C++ vs JS, tol 1e-9). `WEB_DEMO_URL.txt=PENDING_APPROVAL`. Belum publish/Pages. |
+| 12 | Dokumentasi, demo web, audit/publikasi | 12A DONE / 12B DONE / PUBLISH_BLOCKED | Web+paritas PASS. README/USER_GUIDE/AUDIT/SUBMISSION_CHECKLIST+zip script selesai. Publish/Pages ditahan (butuh persetujuan eksplisit semua anggota). |
 
 ## Catatan penting
 - **Sumber yang tersedia:** `00_README.md`, `01_analisis_spesifikasi.md` s.d. `12_dokumentasi_demo_audit.md` (prompt pack), `PROJECT_SPEC.md`, `AGENTS.md`. Tidak ada file workbook data dictionary (.xlsx/.csv) maupun dokumen pembagian kelompok terpisah di workspace.
@@ -465,3 +465,20 @@ E2E MENU PASSED
 - Paritas (tol 1e-9): dataset_30_full PASS (30), single_valid_50 PASS (semua 50), negative_profit_and_growth PASS, mixed_invalid_incomplete PASS, tie_break_umkm003_umkm004 PASS (UMKM003 rank 17 sebelum UMKM004). `ALL PARITY TESTS PASSED`.
 - Perintah (ASan+UBSan): `bash tests/parity/run_parity.sh` => EXIT:0 (BUILD PASS, RUN_CPP PASS, RUN_JS PASS). Regresi: `test_validation,test_stack,test_integration,test_m1,test_m2,test_linked_list,test_sort_search` => EXIT:0 `ALL TESTS PASSED`; `bash tests/e2e_menu.sh` => EXIT:0 `E2E MENU PASSED`.
 - Catatan: demo web statis lokal, tanpa framework/CDN/jaringan; bukan pengganti C++17. GitHub Pages belum diaktifkan; URL belum ada; butuh persetujuan eksplisit semua anggota (`PUBLISH_BLOCKED` sampai izin). Tidak ada git push.
+
+## Log tahap 12B
+- Dibaca: `AGENTS.md`, `PROJECT_SPEC.md`, `PROGRESS.md`, `README.md`, `docs/*`, `12_dokumentasi_demo_audit.md`, `src/menu.h/.cpp`.
+- Dibuat/diperbarui: `README.md` (rapi: ringkasan, struktur, build/run, tes/tools/paritas, ringkasan algoritma RPS, batasan, PUBLISH_BLOCKED). `docs/USER_GUIDE.md` (menu 0-12 + contoh keluaran nyata). `docs/AUDIT.md` (checklist kepatuhan + bukti perintah/output). `docs/SUBMISSION_CHECKLIST.md`. `tools/make_source_zip.sh` (git archive HEAD -> /tmp zip). `.gitignore` ditambah `*.zip`.
+- Audit (bukti aktual):
+  - `g++ --version | head -n 2` => `g++ (Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0`.
+  - `grep -rn "std::sort\|std::find\|std::list\|std::stack" src/` => hanya komentar `src/sort_search.h:11,15` (tanpa pemanggilan) PASS.
+  - `find . -name '*.py' -not -path './.git/*'` => (kosong) PASS.
+  - Dataset: `wc -l data/dataset_synthetic.csv` => 31 (1 header + 30 data); meta rows=30 seed=['42'] origin=['SYNTHETIC'] status=['VALID'] PASS.
+  - Secret grep (pola ghp_/github_pat_/AKIA/private key/assignment literal api_key/secret/password/token, exclude .git & AUDIT.md) => NONE_FOUND PASS.
+  - `git ls-files` pola binary/.tmp/umkm_saved.csv/.zip => NONE_FOUND. `git check-ignore -v K13_UAS_Praktik_SourceCode.zip data/umkm_saved.csv data/umkm_saved.csv.tmp tools/parity_cpp` => terabaikan PASS.
+  - Bobot/formula diverifikasi (grep): M1 0.50/0.30/0.20, M2 0.50/0.30/0.20, S=0.50*M1+0.50*M2 (tidak berubah) PASS.
+  - Web: tanpa http/fetch/XMLHttpRequest (NONE_FOUND); banner "Demo dengan data sintetis; implementasi utama C++17" ada PASS. `WEB_DEMO_URL.txt` = `PENDING_APPROVAL`.
+- Regresi (ASan+UBSan, root repo, 2026-12-17): `test_linked_list, test_sort_search, test_m1, test_m2, test_validation, test_stack, test_integration` => masing-masing EXIT 0 `ALL TESTS PASSED`. `bash tests/e2e_menu.sh` => EXIT 0 `E2E MENU PASSED`. `tools/validate_independent` => EXIT 0 `HASIL: PASS (kriteria: selisih < 1e-9)`, selisih terbesar 0.000000000. `tools/sensitivity` => EXIT 0 (rho 0.991991/1.0/0.987097). `bash tests/parity/run_parity.sh` => EXIT 0, 5/5 PASS, `ALL PARITY TESTS PASSED`.
+- ZIP sumber: `bash tools/make_source_zip.sh /tmp/K13_UAS_Praktik_SourceCode.zip` => `unzip -l` 83 files (termasuk src/tests/tools/web/docs, TANPA binary/.tmp/data/umkm_saved.csv). ZIP di /tmp (tidak di-commit).
+- Status publish: **PUBLISH_BLOCKED** (belum ada persetujuan eksplisit semua anggota). Tidak git push, tidak buat repo public, tidak aktifkan GitHub Pages. URL tidak diarang.
+- Catatan riwayat model (jujur, dari PROGRESS): FULL STOP limit Big Pickle (2 akun) 2026-12-15/16; 1 prompt sempat terkirim dengan model bukan Big Pickle (Copilot) -> Forbidden, tanpa perubahan file; dilanjutkan dengan Big Pickle. Tidak ada billing/upgrade.
